@@ -2,17 +2,17 @@ param([switch]$NoBrowser)
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = $PSScriptRoot
 $Python = Join-Path $ProjectRoot 'venv38\Scripts\python.exe'
-$Url = 'http://127.0.0.1:28960'
+$Url = 'http://127.0.0.1:28963'
 function Get-Health {
     try {
         $h = Invoke-RestMethod "$Url/api/system/health" -TimeoutSec 2
-        if ($h.ok -eq $true -and $h.port -eq 28960 -and $h.pid) { return $h }
+        if ($h.ok -eq $true -and $h.port -eq 28963 -and $h.pid) { return $h }
     } catch {}
 }
 $health = Get-Health
 if (-not $health) {
-    if (Get-NetTCPConnection -LocalPort 28960 -State Listen -ErrorAction SilentlyContinue) {
-        throw 'Port 28960 is occupied, but the service health check failed.'
+    if (Get-NetTCPConnection -LocalPort 28963 -State Listen -ErrorAction SilentlyContinue) {
+        throw 'Port 28963 is occupied, but the service health check failed.'
     }
     if (-not (Test-Path -LiteralPath $Python)) { throw "Python runtime missing: $Python" }
     $logDir = Join-Path $ProjectRoot 'logs'

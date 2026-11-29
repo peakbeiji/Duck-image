@@ -9,7 +9,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-浏览器打开 `http://127.0.0.1:28960`。端口可通过环境变量 `PORT` 或 `settings.json` 调整。
+浏览器打开 `http://127.0.0.1:28963`。端口可通过环境变量 `PORT` 或 `settings.json` 调整。
 
 开发测试环境（推荐运行全量回归脚本，含 Python + Node 单测）：
 

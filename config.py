@@ -101,7 +101,7 @@ XIAOXIN_IMAGE_BASE_URL = os.environ.get(
 # App
 _app_settings = _load_settings()
 BIND_HOST = os.environ.get("AI_IMAGE_BIND_HOST", "127.0.0.1")
-PORT = int(os.environ.get("PORT", _app_settings.get("port", 28960)))
+PORT = int(os.environ.get("PORT", _app_settings.get("port", 28963)))
 DEBUG = os.environ.get("DEBUG", "1") == "1"
 MAX_UPLOAD_BYTES = int(os.environ.get("MAX_UPLOAD_BYTES", _app_settings.get("max_upload_bytes", 20 * 1024 * 1024)))
 VERSION = "1.10"

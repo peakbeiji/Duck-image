@@ -25,6 +25,6 @@
     "model": "gpt-image-2.5-sunburst",
     "base_url": "https://nervgate.com/v1"
   },
-  "port": 28960,
+  "port": 28963,
   "max_upload_bytes": 20971520
 }

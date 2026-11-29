@@ -130,6 +130,49 @@ def endpoint(base_url, suffix):
     return base if base.endswith(suffix) else base + suffix
 
 
+_IMAGE_MODEL_RE = re.compile(
+    r"(?:gpt-image|dall-?e|imagen|\bflux\b|flux-|midjourney|^mj[-_]|sdxl|"
+    r"stable-diffusion|\bsd3\b|seedream|jimeng|kolors|ideogram|recraft|"
+    r"cogview|wanx|qwen-image|nano-banana|gemini.*image|hunyuan-image|"
+    r"grok-2-image|hidream|kontext|text-to-image|image-gen|inpaint|upscal)",
+    re.IGNORECASE,
+)
+_OTHER_MODEL_RE = re.compile(
+    r"(?:embedding|bge-|rerank|whisper|\btts\b|tts-|speech|transcrib|"
+    r"moderation|\bsora\b|\bveo\b|kling|runway|luma|pika|hailuo|"
+    r"seedance|vidu|cogvideo|pixverse|suno|udio)",
+    re.IGNORECASE,
+)
+
+
+def classify_model_kind(model_id, output_modalities=None):
+    """Classify a model id into 'image', 'llm', or 'other'."""
+    if isinstance(output_modalities, list) and output_modalities:
+        lower_mods = {str(m).strip().lower() for m in output_modalities if isinstance(m, str)}
+        if "image" in lower_mods and "text" not in lower_mods:
+            return "image"
+    ident = str(model_id or "").strip()
+    if _OTHER_MODEL_RE.search(ident):
+        return "other"
+    if _IMAGE_MODEL_RE.search(ident):
+        return "image"
+    return "llm"
+
+
+def filter_models_by_kind(models, kind):
+    """Filter fetched models for 'llm' or 'image' providers and return (filtered, filtered_count)."""
+    norm_kind = str(kind or "").strip().lower()
+    if norm_kind == "llm":
+        filtered = [m for m in models if m.get("kind") == "llm"]
+        return filtered, max(0, len(models) - len(filtered))
+    if norm_kind == "image":
+        filtered = [m for m in models if m.get("kind") == "image"]
+        if not filtered:
+            filtered = [m for m in models if m.get("kind") != "other"]
+        return filtered, max(0, len(models) - len(filtered))
+    return list(models), 0
+
+
 def list_models(base_url, api_key):
     parsed = urlparse(base_url)
     if parsed.scheme not in ("http", "https") or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
@@ -161,11 +204,22 @@ def list_models(base_url, api_key):
             continue
         seen.add(identifier)
         modalities = row.get("input_modalities")
-        models.append({"id": identifier, "name": row.get("name") if isinstance(row.get("name"), str) else identifier,
-                       "input_modalities": modalities if isinstance(modalities, list) else []})
+        out_mods = row.get("output_modalities")
+        models.append({
+            "id": identifier,
+            "name": row.get("name") if isinstance(row.get("name"), str) else identifier,
+            "input_modalities": modalities if isinstance(modalities, list) else [],
+            "kind": classify_model_kind(identifier, out_mods),
+        })
     if not models:
         raise ValueError("接口返回的模型列表为空")
     return models
+
+
+def list_models_for_kind(base_url, api_key, kind=None):
+    all_models = list_models(base_url, api_key)
+    filtered, filtered_count = filter_models_by_kind(all_models, kind)
+    return {"models": filtered, "all_models": all_models, "filtered_count": filtered_count}
 
 
 def post_text(api_key, base_url, model, system_prompt, image_urls, user_text, protocol="chat", timeout=90):

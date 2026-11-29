@@ -658,14 +658,14 @@ def api_settings_post():
 
 @app.route("/api/custom-providers/models", methods=["POST"])
 def api_custom_provider_models():
-    from services.custom_providers import get_provider, list_models
+    from services.custom_providers import get_provider, list_models, list_models_for_kind
     data = get_json_object(request)
     identifier = data.get("id", "")
     if not isinstance(identifier, str):
         return jsonify({"error": "接口标识无效"}), 400
     existing = get_provider(identifier)
     if identifier == "superbaiss_llm":
-        existing = {"base_url": config.SUPERBAISS_LLM_BASE_URL, "api_key": config.SUPERBAISS_LLM_API_KEY}
+        existing = {"base_url": config.SUPERBAISS_LLM_BASE_URL, "api_key": config.SUPERBAISS_LLM_API_KEY, "kind": "llm"}
     url, key = data.get("base_url", ""), data.get("api_key", "")
     if not isinstance(url, str) or not isinstance(key, str) or len(url) > 2048 or len(key) > 4096:
         return jsonify({"error": "接口地址或密钥格式无效"}), 400
@@ -674,7 +674,16 @@ def api_custom_provider_models():
         if url.rstrip("/") != existing["base_url"].rstrip("/"):
             return jsonify({"error": "地址已更改，请重新输入密钥后获取模型"}), 400
         key = existing.get("api_key", "")
+    kind = str(data.get("kind") or (existing or {}).get("kind") or "").strip().lower()
     try:
+        if kind in ("llm", "image"):
+            res = list_models_for_kind(url, key, kind)
+            return jsonify({
+                "models": res["models"],
+                "all_models": res["all_models"],
+                "filtered_count": res["filtered_count"],
+                "kind": kind,
+            })
         return jsonify({"models": list_models(url, key)})
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400

@@ -5363,7 +5363,7 @@ function refreshCustomSelects() {
 }
 async function requestModels(profile) {
   const response = await fetch("api/custom-providers/models", {method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({id: profile.id, base_url: profile.base_url, api_key: profile.api_key || ""})});
+    body: JSON.stringify({id: profile.id, kind: profile.kind, base_url: profile.base_url, api_key: profile.api_key || ""})});
   let result;
   try { result = await response.json(); }
   catch (_) {
@@ -5372,7 +5372,11 @@ async function requestModels(profile) {
   }
   if (!response.ok) throw new Error(result.error || "获取模型失败（HTTP " + response.status + "）");
   if (!Array.isArray(result.models)) throw new Error("后台未返回有效的模型列表，请检查接口地址。");
-  return result.models;
+  return {
+    models: result.models,
+    all_models: Array.isArray(result.all_models) ? result.all_models : result.models,
+    filtered_count: Number(result.filtered_count || 0),
+  };
 }
 function renderCustomProviders() {
   for (const kind of ["llm", "image"]) {
@@ -5404,10 +5408,31 @@ function renderCustomProviders() {
         wrapper.appendChild(protocol); fields.appendChild(wrapper); addField("Base URL（例如 https://服务地址/v1）", "base_url");
       }
       addField("API Key", "api_key", "password");
+      const kindDesc = kind === "llm" ? "语言分析模型" : "生图模型";
       const modelLabel = document.createElement("div"); modelLabel.className = "custom-model-label";
-      modelLabel.textContent = "模型名称 · 点击勾选启用，保存设置后生效"; row.appendChild(modelLabel);
+      modelLabel.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;";
+      row.appendChild(modelLabel);
       const tags = document.createElement("div"); tags.className = "custom-model-tags"; tags.setAttribute("aria-label", "可用模型"); row.appendChild(tags);
       function renderTags() {
+        modelLabel.replaceChildren();
+        const labelText = document.createElement("span");
+        const filteredCount = Number(p._filtered_count || 0);
+        labelText.textContent = filteredCount > 0 && !p._show_all
+          ? `${kindDesc} · 点击勾选启用（已自动过滤 ${filteredCount} 个非${kindDesc}）`
+          : `${kindDesc} · 点击勾选启用，保存设置后生效`;
+        modelLabel.appendChild(labelText);
+        if (Array.isArray(p._all_models) && p._all_models.length > (p._filtered_models || []).length) {
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = "btn btn-outline btn-xs";
+          toggleBtn.textContent = p._show_all ? `仅看${kindDesc}` : `显示全部 (${p._all_models.length})`;
+          toggleBtn.addEventListener("click", () => {
+            p._show_all = !p._show_all;
+            p.models = p._show_all ? [...p._all_models] : [...(p._filtered_models || [])];
+            renderTags();
+          });
+          modelLabel.appendChild(toggleBtn);
+        }
         tags.replaceChildren();
         if (!p.models.length) { const hint = document.createElement("span"); hint.className = "custom-model-empty"; hint.textContent = "点击右上角获取模型"; tags.appendChild(hint); return; }
         p.models.forEach(id => {
@@ -5427,8 +5452,17 @@ function renderCustomProviders() {
       fetchBtn.addEventListener("click", async () => {
         fetchBtn.disabled = true; fetchBtn.textContent = "获取中…";
         try {
-          const models = await requestModels(p);
-          p.models = Array.from(new Set([...p.models, ...models.map(m => m.id)]));
+          const fetched = await requestModels(p);
+          const filteredIds = fetched.models.map(m => m.id);
+          const allIds = fetched.all_models.map(m => m.id);
+          p._filtered_models = filteredIds;
+          p._all_models = allIds;
+          p._filtered_count = fetched.filtered_count;
+          p._show_all = false;
+          p.models = filteredIds.length ? filteredIds : allIds;
+          const visibleSet = new Set(p.models);
+          p.enabled_models = p.enabled_models.filter(id => visibleSet.has(id));
+          if (p.enabled_models.length && !p.enabled_models.includes(p.model)) p.model = p.enabled_models[0];
           renderTags();
         } catch (e) { alert(e.message); }
         finally { fetchBtn.disabled = false; fetchBtn.textContent = "获取模型"; }

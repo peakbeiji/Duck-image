@@ -1,0 +1,249 @@
+/* UI Layout & Visual Polish (modular override kept separate from legacy style.css) */
+
+/* 1. Right workspace hero card: never shrink or clip the 5-step progress row */
+.professional-mode-active .professional-hero-panel,
+.spu-mode-active .professional-hero-panel,
+body[data-theme="fresh"].professional-mode-active .professional-hero-panel,
+body[data-theme="fresh"].spu-mode-active .professional-hero-panel {
+  flex: 0 0 auto;
+  min-height: auto;
+  margin: 0 auto 16px;
+  padding: 28px 28px 24px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.professional-hero-panel .professional-top-steps {
+  margin-top: 20px;
+}
+
+body[data-theme="fresh"].professional-mode-active .results-header,
+body[data-theme="fresh"].spu-mode-active .results-header {
+  margin: 0 auto;
+  border-radius: 12px 12px 0 0;
+}
+
+/* 2. Sidebar logical hierarchy: keep primary & workflow tabs anchored at top in all modes */
+.professional-mode-active .config-scroll > *,
+.spu-mode-active .config-scroll > * {
+  order: 20;
+}
+
+.professional-mode-active #modeTabs,
+.spu-mode-active #modeTabs {
+  order: 1;
+}
+
+.professional-mode-active #workflowTabs,
+.spu-mode-active #workflowTabs {
+  order: 2;
+}
+
+.professional-mode-active #professionalWorkflowPanel,
+.spu-mode-active #spuWorkflowPanel {
+  order: 3;
+}
+
+.professional-mode-active #uploadZone,
+.spu-mode-active #uploadZone {
+  order: 4;
+}
+
+.professional-mode-active .quick-settings,
+.spu-mode-active .quick-settings {
+  order: 5;
+}
+
+.professional-mode-active .model-source-grid,
+.spu-mode-active .model-source-grid {
+  order: 6;
+}
+
+.professional-mode-active .toggle-row,
+.spu-mode-active .toggle-row {
+  order: 7;
+}
+
+.professional-mode-active #typeCounts,
+.spu-mode-active #typeCounts {
+  order: 8;
+}
+
+.professional-mode-active #productName,
+.spu-mode-active #productName {
+  order: 9;
+}
+
+.professional-mode-active .listing-keywords-input-wrap,
+.spu-mode-active .listing-keywords-input-wrap {
+  order: 10;
+}
+
+.professional-mode-active #analysisPresetsPanel,
+.spu-mode-active #analysisPresetsPanel {
+  order: 11;
+}
+
+.professional-mode-active .extra-info-wrap,
+.spu-mode-active .extra-info-wrap {
+  order: 12;
+}
+
+.professional-mode-active #aiPromptsBtn,
+.spu-mode-active #aiPromptsBtn {
+  order: 13;
+}
+
+.professional-mode-active #promptsStatus,
+.spu-mode-active #promptsStatus {
+  order: 14;
+}
+
+.professional-mode-active #professionalCopyCheck,
+.spu-mode-active #professionalCopyCheck {
+  order: 15;
+}
+
+.professional-mode-active #professionalPlanPanel,
+.spu-mode-active #professionalPlanPanel {
+  order: 16;
+}
+
+.professional-mode-active #promptList,
+.spu-mode-active #promptList {
+  order: 17;
+}
+
+.professional-mode-active #listingPanel,
+.spu-mode-active #listingPanel {
+  order: 18;
+}
+
+/* Keep mode tabs visually consistent across Quick / Professional / SPU in fresh theme */
+body[data-theme="fresh"].professional-mode-active #modeTabs,
+body[data-theme="fresh"].spu-mode-active #modeTabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  background: #f4f8f7;
+  border: 1px solid #e2eaee;
+  border-radius: 10px;
+}
+
+body[data-theme="fresh"].professional-mode-active #modeTabs .mode-tab,
+body[data-theme="fresh"].spu-mode-active #modeTabs .mode-tab {
+  border-color: transparent;
+  background: transparent;
+}
+
+body[data-theme="fresh"].professional-mode-active #modeTabs .mode-tab.active,
+body[data-theme="fresh"].spu-mode-active #modeTabs .mode-tab.active {
+  background: linear-gradient(135deg, #10bfa5, #2bd47d);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+/* 3. Eliminate double dropdown arrows in fresh theme & prevent select text wrapping/overflow */
+body[data-theme="fresh"] select,
+body[data-theme="fresh"] .form-group select,
+body[data-theme="fresh"] .setting select,
+body[data-theme="fresh"] .model-source-grid select,
+body[data-theme="fresh"] #downloadFormat,
+body[data-theme="fresh"] .history-filters select {
+  appearance: auto !important;
+  -webkit-appearance: menulist !important;
+  background-image: none !important;
+  height: 36px;
+  min-height: 36px;
+  line-height: 1.3 !important;
+  padding: 6px 10px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+body[data-theme="fresh"] select:disabled,
+body[data-theme="fresh"] .setting select:disabled {
+  background-image: none !important;
+}
+
+/* Equalize card heights in model-source-grid & quick-settings */
+.model-source-grid {
+  align-items: stretch;
+}
+
+.model-source-grid .setting,
+.quick-settings .setting {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.model-source-grid select,
+.quick-settings select {
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 4. SPU SKU empty drop hint & upload button: balanced full-width layout */
+.spu-sku-empty {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 12px 10px;
+  white-space: normal;
+  word-break: keep-all;
+}
+
+.spu-sku-upload-btn {
+  justify-self: center;
+}
+
+/* 5. Sidebar scroll & solid sticky footer (no bleed-through or clipped bottom inputs) */
+.config-scroll {
+  padding-bottom: 20px;
+}
+
+body[data-theme="dark"] .config-actions,
+body[data-theme="dark"].professional-mode-active .config-actions,
+body[data-theme="dark"].spu-mode-active .config-actions {
+  background: #0d1324 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 -8px 20px rgba(4, 8, 18, 0.55);
+}
+
+body[data-theme="fresh"] .config-actions,
+body[data-theme="fresh"].professional-mode-active .config-actions,
+body[data-theme="fresh"].spu-mode-active .config-actions {
+  background: #ffffff !important;
+  border-top: 1px solid #e5edf0;
+  box-shadow: 0 -6px 16px rgba(15, 23, 42, 0.05);
+}
+
+/* 6. Clean up nested button cards in dark theme */
+body[data-theme="dark"] #platformStylesSetting,
+body[data-theme="dark"] #templateSetting {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+body[data-theme="dark"] #platformStylesSetting .btn,
+body[data-theme="dark"] #templateSetting .btn {
+  min-height: 34px;
+  font-size: 12px;
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+body[data-theme="dark"] #platformStylesSetting .btn:hover,
+body[data-theme="dark"] #templateSetting .btn:hover {
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #f8fafc;
+  background: rgba(56, 189, 248, 0.08);
+}

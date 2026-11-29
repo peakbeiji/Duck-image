@@ -1,0 +1,4 @@
+Flask==2.3.3
+requests==2.32.3
+Pillow==9.5.0
+pyinstaller==5.13.2

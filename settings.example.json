@@ -1,0 +1,30 @@
+{
+  "doubao_cp": {
+    "api_key": "",
+    "model": "doubao-seed-2.0-code",
+    "base_url": "https://ark.cn-beijing.volces.com/api/coding/v3",
+    "custom_template": ""
+  },
+  "superbaiss_llm": {
+    "api_key": "",
+    "model": "gpt-5.6-sol",
+    "base_url": "https://superbaiss.duckdns.org/v1"
+  },
+  "synvow": {
+    "api_key": "",
+    "model": "gpt-image-2-1k-2605",
+    "base_url": "https://service.synvow.com/api/v1"
+  },
+  "t8star": {
+    "api_key": "",
+    "model": "gpt-image-2",
+    "base_url": "https://ai.t8star.cn"
+  },
+  "xiaoxin_image": {
+    "api_key": "",
+    "model": "gpt-image-2.5-sunburst",
+    "base_url": "https://nervgate.com/v1"
+  },
+  "port": 28960,
+  "max_upload_bytes": 20971520
+}

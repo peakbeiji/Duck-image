@@ -1,0 +1,67 @@
+# Python caches and test artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.pytest_tmp/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+venv/
+venv38/
+venv38_new/
+.venv/
+
+# Local runtime data
+logs/
+output/
+history/
+generated/
+uploads/
+storage/
+storage_zips/
+
+# Local build, release, and backup outputs
+app/*.exe
+backups/
+release/
+build/
+dist_clean/
+*.spec.bak
+*.bak
+*.bak-*
+
+# Temporary image/export files
+temp_*.png
+temp_*/
+
+# Build / export artifacts
+dist/
+
+# Large third-party dataset images (keep metadata tracked, images local)
+static/data/awesome-gpt-image-2/images/
+static/assets/*before_refresh*
+
+# One-off local reports, fixtures, and standalone scratch tools
+report/cleanup_*/
+report/translation/
+生图代码.py
+
+# Local secrets and machine-specific config
+settings.json
+账号密码.txt
+app/APIKEY.txt
+
+# Tooling state
+.codex-playwright-runner/
+.playwright-cli/
+.claude/settings.local.json
+
+# Bundled local runtimes and package caches
+tools/
+
+# Logs and local configuration variants
+*.log
+config.ini

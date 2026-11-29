@@ -1,0 +1,29 @@
+<section id="translationControls" aria-label="图片翻译设置">
+  <h3>图片翻译</h3>
+  <p class="translation-muted">替换图片里的文字，尽量保留商品、背景和排版。</p>
+  <div class="translation-upload" id="translationDropZone">
+    <strong>拖拽图片或文件夹到这里</strong>
+    <p class="translation-muted">支持多图、整文件夹和子文件夹</p>
+    <div class="translation-upload-buttons">
+      <button class="btn btn-outline" type="button" id="translationChooseFiles">选择图片</button>
+      <button class="btn btn-outline" type="button" id="translationChooseFolder">选择文件夹</button>
+    </div>
+    <input id="translationFiles" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.gif,.tif,.tiff" multiple hidden>
+    <input id="translationFolder" type="file" webkitdirectory directory multiple hidden>
+  </div>
+  <p class="translation-muted">文件夹内的图片全部加入列表（含子文件夹）。支持 PNG、JPG、WebP、BMP、GIF、TIFF，动图/多页图取首帧。每张不超过 15 MB、2400 万像素。</p>
+  <p class="translation-muted" id="translationImportSummary" role="status"></p>
+  <details id="translationSkipped" hidden><summary>未加入的文件</summary><ul id="translationSkippedList"></ul></details>
+  <div id="translationFileList"></div>
+  <label>源语言<select id="translationSource" class="input-dark"></select></label>
+  <label>目标语言<select id="translationTarget" class="input-dark"></select></label>
+  <label>生图来源<select id="translationProvider" class="input-dark"><option value="" disabled selected data-empty-provider="1">请先添加生图接口</option></select></label>
+  <label>生图模型<select id="translationImageModel" class="input-dark"></select></label>
+  <label>文字识别模型<select id="translationAnalyzer" class="input-dark"><option value="custom_0000000000000001" data-custom-provider="1">DeepSeek</option></select></label>
+  <label>识别模型<select id="translationAnalyzerModel" class="input-dark"></select></label>
+  <label>翻译要求<textarea id="translationRequirements" class="input-dark" rows="3" maxlength="3000" placeholder="例如：品牌名保持英文，使用自然的俄语电商表达"></textarea></label>
+  <label class="translation-inline"><input id="translationDirect" type="checkbox">直接交给生图源翻译（跳过文字识别）</label>
+  <p class="translation-muted">默认先识别再翻译；可先点“识别文字”检查译文。品牌、型号、数值和单位默认保留。</p>
+  <button id="translationHistory" class="btn btn-outline" type="button">翻译历史</button>
+  <button id="translationNew" class="btn btn-outline" type="button">新建翻译</button>
+</section>

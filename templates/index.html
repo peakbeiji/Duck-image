@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI商品套图工作台</title>
+<link rel="icon" href="static/assets/app_icon.ico" sizes="any">
+<link rel="shortcut icon" href="static/assets/app_icon.ico">
+<link rel="apple-touch-icon" href="static/assets/app_icon_256.png">
+<link rel="stylesheet" href="static/css/style.css?v=free-templates-close-20260905">
+<link rel="stylesheet" href="static/css/translation.css?v=translation-export-20260929">
+<link rel="stylesheet" href="static/css/ui-polish.css?v=20261124b">
+<link rel="stylesheet" href="static/css/analysis-presets.css?v=20261124">
+</head>
+<body data-theme="fresh">
+
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <img class="logo-mark" src="static/assets/app_logo_mark_64.png" alt="">
+      <div class="logo-copy">
+        <span class="logo-text">AI商品套图工作台</span>
+        <span class="logo-subtitle">AI Product Image Studio</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="btn btn-ghost theme-toggle-btn" id="themeToggleBtn" title="切换清新/暗黑界面">风格：清新</button>
+      <button class="btn btn-ghost" id="historyBtn" title="查看历史任务">历史记录</button>
+      <button class="btn btn-ghost" id="storageBtn" title="管理图片空间">图片空间</button>
+      <button class="btn btn-clear-task" id="newTaskBtn" title="清空当前任务，快速进入下一批商品">新建任务</button>
+      <button class="btn btn-gradient" id="quickGenerateBtn" disabled>一键生成套图</button>
+      <button class="btn btn-ghost btn-restart" id="restartServerBtn" title="重启后端服务，控制台窗口会保留">重启服务</button>
+      <button class="btn btn-ghost" id="settingsBtn" title="全局设置">⚙ 设置</button>
+    </div>
+  </header>
+
+  <!-- Main Canvas -->
+  <div class="canvas">
+
+    <!-- LEFT: Config Panel -->
+    <aside class="config-panel" id="configPanel">
+      <div class="config-scroll">
+
+      <!-- Mode Tabs -->
+      <div class="mode-tabs" id="modeTabs">
+        <button class="mode-tab active" data-mode="set">套图模式</button>
+        <button class="mode-tab" data-mode="detail">详情页模式</button>
+        <button class="mode-tab" data-mode="free">自由创作</button>
+        <button class="mode-tab" data-mode="translate">图片翻译</button>
+      </div>
+
+      {% include "translation_controls.html" %}
+
+      <div class="workflow-tabs" id="workflowTabs">
+        <button class="workflow-tab active" data-workflow="quick">快速模式</button>
+        <button class="workflow-tab" data-workflow="professional">专业模式</button>
+        <button class="workflow-tab" data-workflow="spu">SPU模式</button>
+      </div>
+
+      <div class="professional-workflow-panel" id="professionalWorkflowPanel" style="display:none">
+        <div class="professional-status-bar">
+          <span class="professional-status-dot"></span>
+          <span>专业模式：规划确认后生成</span>
+        </div>
+        <div class="professional-stage-chips" id="professionalStageChips">
+          <span class="professional-stage-chip" data-stage="input">1 输入</span>
+          <span class="professional-stage-chip" data-stage="analyzing">2 分析中</span>
+          <span class="professional-stage-chip" data-stage="plan">3 确认规划</span>
+          <span class="professional-stage-chip" data-stage="generating">4 生成中</span>
+          <span class="professional-stage-chip" data-stage="done">5 完成</span>
+        </div>
+      </div>
+
+      <div class="spu-workflow-panel" id="spuWorkflowPanel" style="display:none">
+        <div class="professional-status-bar">
+          <span class="professional-status-dot"></span>
+          <span>SPU模式：同商品多 SKU 统一生成</span>
+        </div>
+        <div class="spu-fields">
+          <label class="spu-field">
+            <span>SKU数量</span>
+            <input type="number" class="input-dark" id="spuSkuCountInput" value="2" min="1" max="12">
+          </label>
+          <details class="spu-advanced">
+            <summary>高级信息 / 数据接入字段</summary>
+            <label class="spu-field">
+              <span>SPU编号（可选）</span>
+              <input type="text" class="input-dark" id="spuIdInput" placeholder="可留空，接入 1688/ERP 数据时可自动填入">
+            </label>
+            <label class="spu-field">
+              <span>SKU名称（可选，一行一个）</span>
+              <textarea class="input-dark" id="spuSkuInput" rows="3" placeholder="不填也可以，系统会自动生成 SKU 1 / SKU 2"></textarea>
+            </label>
+          </details>
+        </div>
+        <div class="spu-sku-upload-grid" id="spuSkuUploadGrid"></div>
+        <div class="spu-hint">公共商品图可以放在下方全局上传区；SKU 差异图建议放到各自 SKU 上传区，系统会按分组记录图片归属。</div>
+      </div>
+
+      <div class="free-creation-panel" id="freeCreationPanel" style="display:none">
+        <div class="free-creation-header">
+          <strong>自由创作</strong>
+          <span>只按你的 Prompt 生成，不附加商品或平台约束</span>
+        </div>
+        <label class="free-creation-field" for="freePrompt">
+          <span>创作 Prompt</span>
+          <textarea class="input-dark" id="freePrompt" rows="8" placeholder="描述你想生成的画面、风格、构图、文字和比例要求"></textarea>
+        </label>
+        <div class="free-creation-options">
+          <label class="free-creation-count" for="freeImageCount">
+            <span>生成数量</span>
+            <input class="input-dark" id="freeImageCount" type="number" value="1" min="1" max="30" step="1">
+            <em>张</em>
+          </label>
+          <button class="btn btn-xs btn-outline" id="freeTemplatesBtn" type="button">我的模板</button>
+          <button class="btn btn-xs btn-outline" id="saveFreeTemplateBtn" type="button">保存为模板</button>
+          <button class="btn btn-xs btn-outline" id="promptLibraryBtn" type="button">模板 / 案例库</button>
+          <span class="free-creation-hint">参考图可选；不上传也可以直接文生图</span>
+        </div>
+      </div>
+
+      <!-- Quick Settings -->
+      <div class="quick-settings">
+        <div class="setting commerce-setting" id="platformSetting">
+          <label>平台</label>
+          <select id="platformSelect"></select>
+        </div>
+        <div class="setting commerce-setting" id="countrySetting">
+          <label>国家</label>
+          <select id="countrySelect"></select>
+        </div>
+        <div class="setting commerce-setting" id="langSetting">
+          <label>语言</label>
+          <select id="langSelect" disabled style="opacity:0.6"></select>
+        </div>
+        <div class="setting" id="ratioSetting">
+          <label>比例</label>
+          <select id="ratioSelect">
+            <option value="3:4" selected>3:4</option>
+            <option value="1:1">1:1</option>
+            <option value="4:3">4:3</option>
+            <option value="9:16">9:16</option>
+            <option value="16:9">16:9</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="model-source-grid">
+        <div class="setting product-context-field" id="analyzerSetting"><label for="analyzerSelect">分析来源</label><select id="analyzerSelect"><option value="custom_0000000000000001" data-custom-provider="1">DeepSeek</option></select></div>
+        <div class="setting product-context-field" id="analyzerModelSetting"><label for="analyzerModelSelect">分析模型</label><select id="analyzerModelSelect"></select></div>
+        <div class="setting" id="providerSetting"><label for="providerSelect">生图来源</label><select id="providerSelect"><option value="" disabled selected data-empty-provider="1">请先添加生图来源</option></select></div>
+        <div class="setting" id="imageModelSetting"><label for="imageModelSelect">生图模型</label><select id="imageModelSelect"></select></div>
+      </div>
+
+      <div class="setting product-context-field" id="platformStylesSetting" style="margin-bottom:8px">
+        <button class="btn btn-xs btn-outline" id="platformStylesBtn" style="width:100%">⚙ 国家语言风格配置</button>
+      </div>
+
+      <div class="setting product-context-field" id="templateSetting" style="margin-bottom:8px">
+        <button class="btn btn-xs btn-outline" id="templateConfigBtn" style="width:100%">⚙ 提示词模板配置</button>
+      </div>
+
+      <!-- Image Count + Text Toggle -->
+      <div class="toggle-row" id="imageOptionsRow">
+        <div class="toggle-field toggle-field-count">
+          <span class="toggle-label">生成数量</span>
+          <div class="count-picker" id="countPicker">
+            <div class="count-picker-trigger" id="countPickerTrigger">
+              <input type="number" class="count-input" id="imageCount" value="1" min="1" readonly>
+              <button type="button" class="count-picker-toggle" id="countPickerToggle" aria-label="打开图片数量配置" aria-expanded="false">
+                <span class="count-picker-caret"></span>
+              </button>
+            </div>
+            <div class="type-counts" id="typeCounts" hidden>
+              <div class="type-counts-header">
+                <span class="type-counts-label">图片数量配置</span>
+              </div>
+              <div class="type-count-item" data-type="主图">
+                <label>主图</label>
+                <div class="type-count-stepper">
+                  <button type="button" class="type-count-btn" data-step="-1" aria-label="减少主图">−</button>
+                  <span class="type-count-value">1</span>
+                  <button type="button" class="type-count-btn" data-step="1" aria-label="增加主图">+</button>
+                </div>
+                <input type="number" class="type-count-input" value="1" min="0" data-type="主图" hidden>
+              </div>
+              <div class="type-count-item" data-type="卖点图">
+                <label>卖点图</label>
+                <div class="type-count-stepper">
+                  <button type="button" class="type-count-btn" data-step="-1" aria-label="减少卖点图">−</button>
+                  <span class="type-count-value">0</span>
+                  <button type="button" class="type-count-btn" data-step="1" aria-label="增加卖点图">+</button>
+                </div>
+                <input type="number" class="type-count-input" value="0" min="0" data-type="卖点图" hidden>
+              </div>
+              <div class="type-count-item" data-type="场景图">
+                <label>场景图</label>
+                <div class="type-count-stepper">
+                  <button type="button" class="type-count-btn" data-step="-1" aria-label="减少场景图">−</button>
+                  <span class="type-count-value">0</span>
+                  <button type="button" class="type-count-btn" data-step="1" aria-label="增加场景图">+</button>
+                </div>
+                <input type="number" class="type-count-input" value="0" min="0" data-type="场景图" hidden>
+              </div>
+              <div class="type-count-item" data-type="尺寸图">
+                <label>尺寸图</label>
+                <div class="type-count-stepper">
+                  <button type="button" class="type-count-btn" data-step="-1" aria-label="减少尺寸图">−</button>
+                  <span class="type-count-value">0</span>
+                  <button type="button" class="type-count-btn" data-step="1" aria-label="增加尺寸图">+</button>
+                </div>
+                <input type="number" class="type-count-input" value="0" min="0" data-type="尺寸图" hidden>
+              </div>
+              <div class="type-count-item" data-type="信息图">
+                <label>信息图</label>
+                <div class="type-count-stepper">
+                  <button type="button" class="type-count-btn" data-step="-1" aria-label="减少信息图">−</button>
+                  <span class="type-count-value">0</span>
+                  <button type="button" class="type-count-btn" data-step="1" aria-label="增加信息图">+</button>
+                </div>
+                <input type="number" class="type-count-input" value="0" min="0" data-type="信息图" hidden>
+              </div>
+            </div>
+          </div>
+          <span class="toggle-unit">张</span>
+        </div>
+        <div class="toggle-field toggle-field-text">
+          <span class="toggle-label">图片文字</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="textToggle" checked>
+            <span class="toggle-track"></span>
+          </label>
+          <span class="toggle-hint" id="toggleHint">含文字</span>
+        </div>
+      </div>
+
+      <!-- Upload Zone -->
+      <div class="upload-zone" id="uploadZone">
+        <div class="professional-upload-title">
+          <div>
+            <strong>产品图</strong>
+            <span>上传清晰的产品图片</span>
+          </div>
+          <em id="professionalUploadCount">0/1</em>
+        </div>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        <div class="upload-placeholder" id="uploadPlaceholder">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          <p>拖拽或点击上传商品图</p>
+          <p class="hint">多图上传时建议只上传必要视角或 SKU 图，图片不是越多越好</p>
+        </div>
+        <div class="upload-preview" id="uploadPreview" style="display:none">
+          <div class="upload-thumbs" id="uploadThumbs"></div>
+          <div class="upload-actions">
+            <button class="btn btn-xs btn-outline" id="changeBtn">更换图片</button>
+            <span class="upload-count" id="uploadCount"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Product Info -->
+      <input type="text" class="input-dark product-context-field" id="productName" placeholder="产品名称（品牌+品类+型号）">
+      <div class="product-context-field listing-keywords-input-wrap">
+        <label for="listingTargetKeywords">搜索关键词（可选）</label>
+        <input type="text" class="input-dark" id="listingTargetKeywords" placeholder="手动输入关键词，以英文逗号分隔，如：壁灯,室内壁灯,墙面灯">
+        <span class="field-hint">首次分析就会参与标题、简介和生图提示词；支持中文逗号，系统会自动规范化。</span>
+      </div>
+      <div class="extra-info-wrap product-context-field">
+        <textarea class="input-dark" id="extraInfo" placeholder="额外信息：尺码数据、材质、售后政策等（可选）" rows="2"></textarea>
+        <button class="btn btn-xs btn-outline professional-ai-write" id="professionalAiWriteBtn" type="button" style="display:none">AI 帮写</button>
+      </div>
+
+      <!-- AI Analyze Button -->
+      <button class="btn btn-gradient-purple product-context-field" id="aiPromptsBtn" disabled>AI 分析生成提示词</button>
+      <div class="status-text" id="promptsStatus"></div>
+      <div class="professional-copy-check" id="professionalCopyCheck" style="display:none"></div>
+
+      <div class="professional-plan-panel" id="professionalPlanPanel" style="display:none">
+        <div class="professional-plan-header">
+          <span>设计规划预览</span>
+          <div class="professional-plan-actions">
+            <button class="btn btn-xs btn-outline professional-confirm-plan" id="confirmDesignPlanBtn">确认规划</button>
+            <button class="btn btn-xs btn-outline" id="editDesignPlanBtn">编辑</button>
+            <button class="btn btn-xs btn-outline" id="applyDesignPlanBtn" style="display:none">应用</button>
+            <button class="btn btn-xs btn-outline" id="cancelDesignPlanBtn" style="display:none">取消</button>
+            <button class="btn btn-xs btn-outline" id="copyDesignPlanBtn">复制</button>
+          </div>
+        </div>
+        <div class="professional-plan-summary" id="professionalPlanSummary"></div>
+        <pre id="professionalPlanPreview"></pre>
+        <textarea class="input-dark professional-plan-editor" id="professionalPlanEditor" rows="10" spellcheck="false" style="display:none"></textarea>
+        <div class="professional-plan-error" id="professionalPlanError" style="display:none"></div>
+      </div>
+
+      <!-- Prompt List -->
+      <div class="prompt-list" id="promptList">
+        <div class="prompt-list-header">
+          <span>提示词列表</span>
+          <span class="prompt-quality-hint" id="promptQualityHint" style="display:none">已按设计方案拆分图像职责</span>
+        </div>
+        <div class="prompt-list-body" id="promptsGrid"></div>
+      </div>
+
+      <!-- Listing -->
+      <div class="listing-panel" id="listingPanel" style="display:none">
+        <div class="listing-header">
+          <span>商品简介</span>
+          <div class="listing-actions">
+            <button class="btn btn-xs btn-outline" id="listingRegenerateBtn">重新生成</button>
+            <button class="btn btn-xs btn-outline" id="copyListingZhBtn">复制中文</button>
+            <button class="btn btn-xs btn-outline" id="copyListingTargetBtn">复制目标语言</button>
+          </div>
+        </div>
+        <div class="listing-body">
+          <div class="listing-keywords-summary" id="listingKeywordsSummary" style="display:none"></div>
+          <div class="listing-field">
+            <label>商品标题</label>
+            <input type="text" class="input-dark" id="listingZhTitle" placeholder="AI生成中文标题，可编辑">
+            <input type="text" class="input-dark" id="listingTargetTitle" placeholder="AI生成目标语言标题，可编辑">
+          </div>
+          <div class="listing-field">
+            <label>商品描述（含规格参数）</label>
+            <textarea class="input-dark" id="listingZhDescription" rows="4" placeholder="AI生成中文描述，可编辑"></textarea>
+            <textarea class="input-dark" id="listingTargetDescription" rows="4" placeholder="AI生成目标语言描述，可编辑"></textarea>
+          </div>
+        </div>
+      </div>
+
+      </div>
+
+      <div id="translationActions"><button class="btn btn-outline" id="translationRecognize">识别文字</button><button class="btn btn-gradient" id="translationRun">开始翻译</button><p id="translationStatus" role="status" aria-live="polite">请添加图片</p></div>
+      <div class="config-actions">
+        <!-- Generate Button -->
+        <button class="btn btn-gradient btn-lg" id="generateBtn" disabled>一键生成套图</button>
+        <div class="status-text" id="generateHint">预计 3-8 分钟 · 共 1 张</div>
+
+        <!-- Progress -->
+        <div class="progress-bar" id="progressBar" style="display:none">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- RIGHT: Results Panel -->
+    <section id="translationResults"><div class="translation-toolbar"><h2>图片翻译 · 原图对照</h2><button type="button" class="btn btn-outline" id="translationDownload" hidden>保存到文件夹</button></div><p class="translation-muted">请核对译文、数值和商品细节；生图编辑可能改变画面。点击图片可放大查看。</p><div id="translationExportStatus" class="translation-muted" role="status" aria-live="polite"></div><div id="translationCards"></div></section>
+    <section class="results-panel" id="resultsPanel">
+      <div class="professional-hero-panel" id="professionalHeroPanel" style="display:none">
+        <div class="professional-hero-badge">AI 全品类商品图</div>
+        <h1>一键生成主图 &amp; 详情图组</h1>
+        <p>上传产品图，AI 智能分析产品特征，自动生成电商主图及多角度、多场景的详情图组</p>
+        <div class="professional-top-steps" id="professionalTopSteps">
+          <span class="professional-top-step" data-stage="input"><b>1</b>输入</span>
+          <span class="professional-top-step" data-stage="analyzing"><b>2</b>分析中</span>
+          <span class="professional-top-step" data-stage="plan"><b>3</b>确认规划</span>
+          <span class="professional-top-step" data-stage="generating"><b>4</b>生成中</span>
+          <span class="professional-top-step" data-stage="done"><b>5</b>完成</span>
+        </div>
+      </div>
+      <div class="results-header">
+        <h2 class="results-title">生成结果</h2>
+        <div class="results-actions" id="resultsActions" style="display:none">
+          <select id="downloadFormat" class="btn btn-xs btn-outline" style="width:auto">
+            <option value="jpg" selected>JPG</option>
+            <option value="png">PNG</option>
+            <option value="webp">WebP</option>
+          </select>
+          <button class="btn btn-xs btn-outline" id="downloadAllBtn">下载全部</button>
+          <button class="btn btn-xs btn-outline" id="stitchSelectedBtn">拼接选中</button>
+          <button class="btn btn-xs btn-outline" id="copyUrlsBtn">复制链接</button>
+          <button class="btn btn-xs btn-outline" id="clearSelectionBtn">取消勾选</button>
+        </div>
+      </div>
+      <div id="professionalPlanMount"></div>
+      <div class="results-grid" id="resultsGrid"></div>
+      <div class="results-status" id="resultsStatus"></div>
+      <aside class="quality-check-panel" id="qualityCheckPanel" aria-live="polite" style="display:none"></aside>
+    </section>
+
+  </div>
+</div>
+
+<!-- Prompt Library Modal -->
+<div class="modal-overlay" id="promptLibraryModal" style="display:none">
+  <div class="modal prompt-library-modal">
+    <div class="modal-header">
+      <div>
+        <h3>模板 / 案例库</h3>
+        <p class="prompt-library-source">541 条案例 Prompt 与原始模板，来源 <a href="https://github.com/freestylefly/awesome-gpt-image-2" target="_blank" rel="noreferrer">awesome-gpt-image-2</a></p>
+      </div>
+      <button class="modal-close" id="promptLibraryClose" type="button" aria-label="关闭模板案例库">&times;</button>
+    </div>
+    <div class="modal-body prompt-library-body">
+      <div class="prompt-library-controls">
+        <input class="input-dark" id="promptLibrarySearch" type="search" placeholder="搜索标题、Prompt、分类或标签" autocomplete="off">
+        <select class="input-dark" id="promptLibraryCategory" aria-label="筛选分类">
+          <option value="">全部分类</option>
+        </select>
+      </div>
+      <div class="prompt-library-tabs" id="promptLibraryTabs" role="tablist" aria-label="资源类型">
+        <button class="prompt-library-tab active" type="button" data-library-type="all" role="tab" aria-selected="true">全部</button>
+        <button class="prompt-library-tab" type="button" data-library-type="case" role="tab" aria-selected="false">案例</button>
+        <button class="prompt-library-tab" type="button" data-library-type="template" role="tab" aria-selected="false">模板</button>
+        <span class="prompt-library-summary" id="promptLibrarySummary" aria-live="polite">正在加载资源库...</span>
+      </div>
+      <div class="prompt-library-layout">
+        <div class="prompt-library-results" id="promptLibraryResults"></div>
+        <aside class="prompt-library-preview" id="promptLibraryPreview">
+          <div class="prompt-library-empty">选择一条案例或模板查看完整 Prompt</div>
+        </aside>
+      </div>
+    </div>
+    <div class="modal-footer prompt-library-footer">
+      <span class="prompt-library-page" id="promptLibraryPage">第 1 页</span>
+      <div>
+        <button class="btn btn-outline" id="promptLibraryPrev" type="button">上一页</button>
+        <button class="btn btn-outline" id="promptLibraryNext" type="button">下一页</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Free Creation Templates Modal -->
+<div class="modal-overlay" id="freeTemplatesModal" style="display:none">
+  <div class="modal modal-lg free-templates-modal">
+    <div class="modal-header">
+      <div>
+        <h3>我的自由创作模板</h3>
+        <p class="prompt-library-source">仅用于自由创作，不会带入商品模式、平台、关键词或历史商品上下文。</p>
+      </div>
+      <button class="modal-close" id="freeTemplatesClose" type="button" aria-label="关闭我的模板">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="free-templates-toolbar">
+        <input class="input-dark" id="freeTemplatesSearch" type="search" placeholder="搜索模板名称、Prompt 或标签" autocomplete="off">
+        <button class="btn btn-xs btn-gradient" id="freeTemplatesNewBtn" type="button">新建模板</button>
+      </div>
+      <div class="free-templates-layout">
+        <div class="free-templates-list" id="freeTemplatesList"></div>
+        <div class="free-template-editor" id="freeTemplateEditor" style="display:none">
+          <input class="input-dark" id="freeTemplateName" placeholder="模板名称">
+          <input class="input-dark" id="freeTemplateTags" placeholder="标签，用逗号分隔（可选）">
+          <textarea class="input-dark" id="freeTemplatePrompt" rows="10" placeholder="输入可复用的自由创作 Prompt"></textarea>
+          <div class="free-template-editor-actions">
+            <button class="btn btn-outline" id="freeTemplateCancelBtn" type="button">取消</button>
+            <button class="btn btn-gradient" id="freeTemplateSaveBtn" type="button">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- History Modal -->
+<div class="modal-overlay" id="historyModal" style="display:none">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>历史任务</h3>
+      <button class="modal-close" id="historyClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-toolbar">
+        <div class="history-tabs" id="historyTabs">
+          <button class="history-tab active" data-history-mode="normal">普通历史</button>
+          <button class="history-tab" data-history-mode="professional">专业历史</button>
+          <button class="history-tab" data-history-mode="spu">SPU历史</button>
+          <button class="history-tab" data-history-mode="translation">图片翻译</button>
+        </div>
+        <button class="btn btn-sm btn-outline" id="historyRefreshBtn">刷新</button>
+        <button class="btn btn-sm btn-danger" id="historyClearBtn">清空历史</button>
+      </div>
+      <div class="history-filters">
+        <input id="historyProductFilter" type="search" placeholder="产品名">
+        <input id="historyTargetFilter" type="search" placeholder="平台 / 国家 / 语言">
+        <select id="historyStatusFilter">
+          <option value="">全部状态</option>
+          <option value="done">已完成</option>
+          <option value="generating">生成中</option>
+          <option value="failed">有失败</option>
+        </select>
+        <input id="historyKeywordFilter" type="search" placeholder="关键词 / 任务ID / 提示词">
+        <input id="historyFromFilter" type="date" title="开始日期">
+        <input id="historyToFilter" type="date" title="结束日期">
+        <button class="btn btn-sm btn-outline" id="historyResetFilterBtn">重置</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Storage Modal -->
+<div class="modal-overlay" id="storageModal" style="display:none">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>图片空间</h3>
+      <button class="modal-close" id="storageClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="storage-tabs">
+        <button class="mode-tab active" data-storage-area="generated">生成图片</button>
+        <button class="mode-tab" data-storage-area="uploads">上传图片</button>
+      </div>
+      <div class="storage-summary" id="storageSummary"></div>
+      <div class="modal-toolbar">
+        <button class="btn btn-sm btn-outline" id="storageRefreshBtn">刷新</button>
+        <button class="btn btn-sm btn-outline" id="storageDownloadBtn">下载选中</button>
+        <button class="btn btn-sm btn-danger" id="storageDeleteBtn">删除选中</button>
+        <button class="btn btn-sm btn-danger" id="storageClearOldBtn">清理7天前生成图</button>
+        <button class="btn btn-sm btn-danger" id="storageClearAllBtn">清空当前空间</button>
+      </div>
+      <div class="storage-grid" id="storageGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal" style="display:none">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>全局设置</h3>
+      <button class="modal-close" id="settingsClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-category-tabs" role="tablist" aria-label="设置类别">
+        <button class="settings-category-tab active" id="settingsCategoryLlm" type="button" role="tab" aria-selected="true" aria-controls="settingsLlmPanel" data-settings-category="llm">LLM</button>
+        <button class="settings-category-tab" id="settingsCategoryImage" type="button" role="tab" aria-selected="false" aria-controls="settingsImagePanel" data-settings-category="image">生图源</button>
+      </div>
+      <div class="settings-category-panel" id="settingsLlmPanel" role="tabpanel" aria-labelledby="settingsCategoryLlm" data-settings-panel="llm">
+        <div class="settings-section"><h4 class="settings-section-title">自定义分析接口</h4><div id="customLlmList"></div><button type="button" class="btn btn-outline btn-xs" id="addCustomLlm">＋ 添加分析接口</button></div>
+      </div>
+      <div class="settings-category-panel" id="settingsImagePanel" role="tabpanel" aria-labelledby="settingsCategoryImage" data-settings-panel="image" hidden>
+        <div class="settings-section"><h4 class="settings-section-title">自定义生图接口</h4><p>支持 OpenAI Images 同步生成与参考图编辑，自动识别图片链接或 Base64。</p><div id="customImageList"></div><button type="button" class="btn btn-outline btn-xs" id="addCustomImage">＋ 添加生图接口</button></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="settingsCancel">取消</button>
+      <button class="btn btn-gradient" id="settingsSave">保存设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- Prompt Expand Modal -->
+<div class="modal-overlay" id="professionalWriteModal" style="display:none">
+  <div class="modal modal-lg professional-write-modal">
+    <div class="modal-header">
+      <div>
+        <h3>AI帮写方案选择</h3>
+        <p class="modal-subtitle">选择方案后可继续编辑，确认即可写入需求输入框</p>
+      </div>
+      <button class="modal-close" id="professionalWriteClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="professional-write-tabs" id="professionalWriteTabs"></div>
+      <textarea class="input-dark professional-write-preview" id="professionalWritePreview" spellcheck="false"></textarea>
+      <div class="status-text professional-write-status" id="professionalWriteStatus"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="professionalWriteRegenerate">重新帮写</button>
+      <button class="btn btn-outline" id="professionalWriteCancel">取消</button>
+      <button class="btn btn-gradient" id="professionalWriteApply">确认选择</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="promptModalOverlay" style="display:none">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <h3 id="promptModalLabel">提示词</h3>
+      <button class="modal-close" id="promptModalClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <textarea class="input-dark" id="promptModalText" rows="8" style="width:100%;font-size:12px;resize:vertical"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="promptModalCancel">取消</button>
+      <button class="btn btn-gradient" id="promptModalSave">保存</button>
+      <button class="btn btn-gradient-purple" id="promptModalGenerate" style="margin-left:auto">生成图片</button>
+    </div>
+  </div>
+</div>
+
+<!-- Platform Styles Config Modal -->
+<div class="modal-overlay" id="platformStylesModal" style="display:none">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>国家语言风格配置</h3>
+      <button class="modal-close" id="platformStylesClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:11px;color:var(--text-hint);margin-bottom:8px">
+        当前平台：<strong id="currentPlatformLabel">Ozon</strong> | 留空使用默认风格
+      </p>
+      <div id="platformStyleFields"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="platformStylesReset">恢复默认</button>
+      <button class="btn btn-outline" id="platformStylesCancel">取消</button>
+      <button class="btn btn-gradient" id="platformStylesSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Template Config Modal -->
+<div class="modal-overlay" id="templateModal" style="display:none">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h3>提示词模板配置</h3>
+      <button class="modal-close" id="templateClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-section">
+        <h4 class="settings-section-title">系统提示词模板（留空使用默认版本，编辑后覆盖默认）</h4>
+        <textarea class="input-dark" id="customTemplate" rows="18" style="font-size:11px;resize:vertical;font-family:monospace;width:100%"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="templateReset">恢复默认</button>
+      <button class="btn btn-outline" id="templateCancel">取消</button>
+      <button class="btn btn-gradient" id="templateSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Secondary Edit Modal -->
+<div class="modal-overlay" id="secondaryEditModal" style="display:none">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>二次创作</h3>
+      <button class="modal-close" id="secondaryEditClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:11px;color:var(--text-hint);margin-bottom:8px">将以当前图片为参考图进行生成</p>
+      <textarea class="input-dark" id="secondaryEditText" rows="6" placeholder="输入新的提示词..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="secondaryEditCancel">取消</button>
+      <button class="btn btn-gradient" id="secondaryEditGenerate">生成</button>
+    </div>
+  </div>
+</div>
+
+<script src="static/vendor/gsap/gsap.min.js"></script>
+<script src="static/js/app.js?v=translation-export-20260929"></script>
+<script src="static/js/translation-files.js?v=translation-export-20260929"></script>
+<script src="static/js/translation-export.js?v=translation-export-20260929"></script>
+<script src="static/js/translation.js?v=translation-export-20260929"></script>
+<script src="static/js/analysis-presets.js?v=20261124"></script>
+<script src="static/js/plan-card-editor.js?v=20261124"></script>
+</body>
+</html>

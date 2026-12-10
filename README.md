@@ -8,6 +8,7 @@
 >
 > - 双击 `.exe` 直接打开，无需装 Python、无需配依赖
 > - 已内置国内直连生图与分析通道预设，填入 Key 即可出图，附赠新手保姆级拿 Key 指引
+> - **支持工作流定制与公司内部使用版**：如需定制专属电商生图/采集/审核工作流、多账号内部部署版或私有化二开，均可联系 QQ 详谈
 
 ## 快速开始
 
@@ -33,13 +34,13 @@ python -m pytest -q
 
 ## 配置 API Key
 
-三种方式（优先级从高到低）：
+启动服务并打开页面后，点击右上角 **⚙ 设置** 面板直接填写即可（无需手动配置环境变量）：
 
-1. **环境变量**：`DOUBAO_CP_API_KEY` / `SUPERBAISS_LLM_API_KEY` / `SYNVOW_API_KEY` / `T8STAR_API_KEY` / `XIAOXIN_API_KEY`
-2. **settings.json**：启动后在页面右上角 ⚙ 设置面板填写
-3. **settings.example.json**：复制为 `settings.json` 后填写（适合首次部署）
+1. **分析来源（LLM）**：在预置的 `DeepSeek` 卡片填入 API Key（点击「前往充值」可直达官方控制台）
+2. **生图来源**：在预置的国内直连通道（优口生图 / Synvow / 金贝贝）任选其一填入 API Key，点「测试连接」验证通过后点「保存设置」即可开画
+3. **进阶扩展**：支持在设置页自行接入符合 OpenAI 兼容协议的自定义分析或生图接口
 
-`settings.json` 只保存在本机，不纳入版本管理。源码不再内置 API Key，避免密钥进入 Git 历史。
+> **配置存储说明**：API Key 仅保存在本机 `settings.json`（Windows 免安装版自动持久化至 `%APPDATA%\DuckImage\settings.json`，升级版本无需重填），且已列入 `.gitignore`，不会进入 Git 历史。
 
 ## 核心功能
 

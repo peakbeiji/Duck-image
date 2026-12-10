@@ -2,12 +2,33 @@
 
 import base64
 import logging
+import threading
 import urllib.request
 from typing import Optional, Tuple
 
 import requests
+from requests.adapters import HTTPAdapter
 
 logger = logging.getLogger(__name__)
+_REAL_SESSION_CLS = requests.Session
+_THREAD_SESSIONS = threading.local()
+
+
+def _get_pooled_session(trust_env: bool):
+    if requests.Session is not _REAL_SESSION_CLS:
+        s = requests.Session()
+        s.trust_env = trust_env
+        return s, True
+    attr = "proxy_session" if trust_env else "direct_session"
+    sess = getattr(_THREAD_SESSIONS, attr, None)
+    if sess is None:
+        sess = requests.Session()
+        sess.trust_env = trust_env
+        adapter = HTTPAdapter(pool_connections=32, pool_maxsize=64)
+        sess.mount("http://", adapter)
+        sess.mount("https://", adapter)
+        setattr(_THREAD_SESSIONS, attr, sess)
+    return sess, False
 
 
 RETRYABLE_POLL_HTTP_STATUSES = frozenset((408, 409, 425, 429))
@@ -65,10 +86,9 @@ def _has_system_proxy() -> bool:
 
 
 def request_without_env_proxy(method: str, url: str, **kwargs):
-    """Issue a direct request first, falling back once to system proxy on connect errors."""
+    """Issue a direct request first (reusing keep-alive pool), falling back once to system proxy on connect errors."""
     stream = bool(kwargs.get("stream"))
-    session = requests.Session()
-    session.trust_env = False
+    session, ephemeral = _get_pooled_session(trust_env=False)
     try:
         return session.request(method, url, **kwargs)
     except (requests.exceptions.ConnectionError, requests.exceptions.ConnectTimeout):
@@ -76,15 +96,14 @@ def request_without_env_proxy(method: str, url: str, **kwargs):
             raise
         logger.info("Direct request failed for %s; retrying once via system proxy", url)
     finally:
-        if not stream and hasattr(session, "close"):
+        if ephemeral and not stream and hasattr(session, "close"):
             session.close()
 
-    proxy_session = requests.Session()
-    proxy_session.trust_env = True
+    proxy_session, proxy_ephemeral = _get_pooled_session(trust_env=True)
     try:
         return proxy_session.request(method, url, **kwargs)
     finally:
-        if not stream and hasattr(proxy_session, "close"):
+        if proxy_ephemeral and not stream and hasattr(proxy_session, "close"):
             proxy_session.close()
 
 

@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="static/assets/app_icon_256.png">
 <link rel="stylesheet" href="static/css/style.css?v=free-templates-close-20260905">
 <link rel="stylesheet" href="static/css/translation.css?v=translation-export-20260929">
-<link rel="stylesheet" href="static/css/ui-polish.css?v=20261124b">
-<link rel="stylesheet" href="static/css/analysis-presets.css?v=20261124">
+<link rel="stylesheet" href="static/css/ui-polish.css?v=20261210">
+<link rel="stylesheet" href="static/css/analysis-presets.css?v=20261210e">
 </head>
 <body data-theme="fresh">
 
@@ -222,6 +222,15 @@
                 </div>
                 <input type="number" class="type-count-input" value="0" min="0" data-type="信息图" hidden>
               </div>
+              <div class="type-count-item" data-type="对比图">
+                <label>对比图</label>
+                <div class="type-count-stepper">
+                  <button type="button" class="type-count-btn" data-step="-1" aria-label="减少对比图">−</button>
+                  <span class="type-count-value">0</span>
+                  <button type="button" class="type-count-btn" data-step="1" aria-label="增加对比图">+</button>
+                </div>
+                <input type="number" class="type-count-input" value="0" min="0" data-type="对比图" hidden>
+              </div>
             </div>
           </div>
           <span class="toggle-unit">张</span>
@@ -237,6 +246,7 @@
       </div>
 
       <!-- Upload Zone -->
+      <span class="field-hint" style="display:block;margin:-2px 0 6px;color:var(--text-hint,#64748b);font-size:11px;line-height:1.4">多图上传时：点击缩略图切换主图（绿色高亮为主图，其余均为辅助图，仅提供信息参考）</span>
       <div class="upload-zone" id="uploadZone">
         <div class="professional-upload-title">
           <div>
@@ -642,11 +652,11 @@
 </div>
 
 <script src="static/vendor/gsap/gsap.min.js"></script>
-<script src="static/js/app.js?v=20261129"></script>
+<script src="static/js/app.js?v=20261210h"></script>
 <script src="static/js/translation-files.js?v=translation-export-20260929"></script>
 <script src="static/js/translation-export.js?v=translation-export-20260929"></script>
 <script src="static/js/translation.js?v=translation-export-20260929"></script>
-<script src="static/js/analysis-presets.js?v=20261124"></script>
+<script src="static/js/analysis-presets.js?v=20261210g"></script>
 <script src="static/js/plan-card-editor.js?v=20261124"></script>
 </body>
 </html>

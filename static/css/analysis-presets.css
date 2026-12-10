@@ -135,6 +135,60 @@ body[data-theme="fresh"] .analysis-dimensions-box {
   gap: 4px;
 }
 
+.per-image-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.per-image-card {
+  border: 1px solid var(--border, rgba(148, 163, 184, 0.25));
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+body[data-theme="fresh"] .per-image-card {
+  border-color: #dce6eb;
+  background: #ffffff;
+}
+
+.per-image-card-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.per-image-card-title {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.per-image-card-meta {
+  font-size: 10.5px;
+  color: var(--text-hint, #64748b);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.per-image-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px 8px;
+  border-top: 1px dashed var(--border, rgba(148, 163, 184, 0.2));
+}
+
 .analysis-dim-label {
   font-size: 10px;
   font-weight: 700;

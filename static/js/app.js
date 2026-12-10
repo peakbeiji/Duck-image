@@ -250,7 +250,7 @@ function runIntroMotion() {
 // Constants
 
 const SIZE_MAP = { "1:1": "1024x1024", "3:4": "1024x1360", "4:3": "1360x1024", "9:16": "1024x1792", "16:9": "1536x1024" };
-const TYPE_ORDER = ["主图", "卖点图", "场景图", "尺寸图", "信息图"];
+const TYPE_ORDER = ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"];
 const LS_KEY = "ai-image-tool-state";
 
 const CURRENT_JOB_KEY = "ai-image-tool-current-job";
@@ -794,7 +794,8 @@ function getSpuSkuImageSignature() {
 
 function getActiveReferenceImages() {
   const baseImages = imageBase64List.filter(Boolean);
-  const all = isSpuWorkflow() ? baseImages.concat(getSpuSkuReferenceImages()) : baseImages;
+  const orderedBase = imageBase64 ? [imageBase64, ...baseImages] : baseImages;
+  const all = isSpuWorkflow() ? orderedBase.concat(getSpuSkuReferenceImages()) : orderedBase;
   const seen = new Set();
   return all.filter(img => {
     if (!img || seen.has(img)) return false;
@@ -1054,6 +1055,7 @@ function normalizeDownloadTypeName(typeName) {
     scene: "场景图",
     size: "尺寸图",
     info: "信息图",
+    compare: "对比图",
     detail: "详情图",
     "主图": "主图",
     "卖点": "卖点",
@@ -1064,6 +1066,8 @@ function normalizeDownloadTypeName(typeName) {
     "尺寸图": "尺寸图",
     "信息": "信息图",
     "信息图": "信息图",
+    "对比": "对比图",
+    "对比图": "对比图",
     "详情图": "详情图",
     "详情页长图": "详情页长图",
   };
@@ -3122,6 +3126,7 @@ function renderProductUploadThumbs() {
 
   thumbs.querySelectorAll(".product-upload-thumb").forEach(item => {
     item.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (e.target.closest(".product-upload-remove")) return;
       const record = productImageRecords[Number(item.dataset.index)];
       if (!record || !record.base64) return;
@@ -3803,7 +3808,7 @@ function closePromptModal() {
 
 // Poll Helper
 
-function pollJob(jobId, { onProgress, onDone, onFailed, onError, interval = 10000, statusUrl = "api/status/{jobId}" }) {
+function pollJob(jobId, { onProgress, onDone, onFailed, onError, interval = 1500, statusUrl = "api/status/{jobId}" }) {
   let timer = null;
   let stopped = false;
   let inFlight = false;
@@ -3986,7 +3991,7 @@ async function regenerateResultCard(card) {
 
     pollJob(init.job_id, {
       statusUrl,
-      interval: 8000,
+      interval: 1500,
       onDone(job) {
         const result = job.results && job.results[0];
         if (result && result.success && result.url) {
@@ -5378,11 +5383,25 @@ async function requestModels(profile) {
     filtered_count: Number(result.filtered_count || 0),
   };
 }
+const FIXED_PRESET_IDS = new Set([
+  DEEPSEEK_ID,
+  "custom_2800000000000001",
+  "custom_0800000000000002",
+  "custom_2200000000000003",
+]);
+const FIXED_PRESET_LINKS = {
+  [DEEPSEEK_ID]: { url: "https://platform.deepseek.com/", label: "前往充值 ↗" },
+  custom_2800000000000001: { url: "https://erchun.youkou.cc/login?invite=850a196c", label: "前往注册 ↗" },
+  custom_0800000000000002: { url: "https://synvow.com/?ref=N64346", label: "前往注册 ↗" },
+  custom_2200000000000003: { url: "https://jbbt.pages.dev/sign-up?aff=f0vX", label: "前往注册 ↗" },
+};
+
 function renderCustomProviders() {
   for (const kind of ["llm", "image"]) {
     const list = $(kind === "llm" ? "#customLlmList" : "#customImageList"); list.replaceChildren();
     customProviders.filter(p => p.kind === kind).forEach(p => {
       const builtin = p.id === DEEPSEEK_ID;
+      const isFixedPreset = FIXED_PRESET_IDS.has(p.id);
       p.models = Array.isArray(p.models) ? p.models : (p.model ? [p.model] : []);
       p.enabled_models = Array.isArray(p.enabled_models) ? p.enabled_models : (p.model ? [p.model] : []);
       const row = document.createElement("div"); row.className = "custom-provider-card";
@@ -5397,11 +5416,11 @@ function renderCustomProviders() {
         input.addEventListener("input", () => { p[name] = input.value; if (name === "name") title.textContent = p.name || "新接口"; });
         wrapper.appendChild(input); fields.appendChild(wrapper);
       };
-      if (!builtin) {
+      if (!isFixedPreset) {
         addField("名称", "name");
         const wrapper = document.createElement("label"); wrapper.textContent = "协议";
         const protocol = document.createElement("select");
-        (kind === "llm" ? [["chat", "OpenAI Chat Completions"], ["responses", "OpenAI Responses"]] : [["images", "OpenAI Images（同步）"]]).forEach(([value, label]) => {
+        (kind === "llm" ? [["chat", "OpenAI Chat Completions"], ["responses", "OpenAI Responses"]] : [["images", "OpenAI Images（同步）"], ["youkou_async", "优口异步 (202+轮询)"], ["synvow_async", "Synvow异步 (POST /tasks)"]]).forEach(([value, label]) => {
           const opt = document.createElement("option"); opt.value = value; opt.textContent = label; protocol.appendChild(opt);
         });
         protocol.value = p.protocol; protocol.addEventListener("change", () => { p.protocol = protocol.value; });
@@ -5448,36 +5467,55 @@ function renderCustomProviders() {
         });
       }
       renderTags();
-      const fetchBtn = document.createElement("button"); fetchBtn.type = "button"; fetchBtn.className = "btn btn-outline btn-xs"; fetchBtn.textContent = "获取模型";
-      fetchBtn.addEventListener("click", async () => {
-        fetchBtn.disabled = true; fetchBtn.textContent = "获取中…";
-        try {
-          const fetched = await requestModels(p);
-          const filteredIds = fetched.models.map(m => m.id);
-          const allIds = fetched.all_models.map(m => m.id);
-          p._filtered_models = filteredIds;
-          p._all_models = allIds;
-          p._filtered_count = fetched.filtered_count;
-          p._show_all = false;
-          p.models = filteredIds.length ? filteredIds : allIds;
-          const visibleSet = new Set(p.models);
-          p.enabled_models = p.enabled_models.filter(id => visibleSet.has(id));
-          if (p.enabled_models.length && !p.enabled_models.includes(p.model)) p.model = p.enabled_models[0];
-          renderTags();
-        } catch (e) { alert(e.message); }
-        finally { fetchBtn.disabled = false; fetchBtn.textContent = "获取模型"; }
-      }); actions.appendChild(fetchBtn);
-      if (kind === "llm" && p.has_key) {
-        const test = document.createElement("button"); test.type = "button"; test.className = "btn btn-outline btn-xs"; test.textContent = "测试已保存的配置";
+      if (!isFixedPreset) {
+        const fetchBtn = document.createElement("button"); fetchBtn.type = "button"; fetchBtn.className = "btn btn-outline btn-xs"; fetchBtn.textContent = "获取模型";
+        fetchBtn.addEventListener("click", async () => {
+          fetchBtn.disabled = true; fetchBtn.textContent = "获取中…";
+          try {
+            const fetched = await requestModels(p);
+            const filteredIds = fetched.models.map(m => m.id);
+            const allIds = fetched.all_models.map(m => m.id);
+            p._filtered_models = filteredIds;
+            p._all_models = allIds;
+            p._filtered_count = fetched.filtered_count;
+            p._show_all = false;
+            p.models = filteredIds.length ? filteredIds : allIds;
+            const visibleSet = new Set(p.models);
+            p.enabled_models = p.enabled_models.filter(id => visibleSet.has(id));
+            if (p.enabled_models.length && !p.enabled_models.includes(p.model)) p.model = p.enabled_models[0];
+            renderTags();
+          } catch (e) { alert(e.message); }
+          finally { fetchBtn.disabled = false; fetchBtn.textContent = "获取模型"; }
+        }); actions.appendChild(fetchBtn);
+      }
+      if (isFixedPreset || (kind === "llm" && (p.has_key || p.api_key))) {
+        const test = document.createElement("button"); test.type = "button"; test.className = "btn btn-outline btn-xs"; test.textContent = "测试连接";
         test.addEventListener("click", async () => {
           test.disabled = true; test.textContent = "测试中…";
-          try { const response = await fetch("api/custom-providers/" + encodeURIComponent(p.id) + "/test", {method: "POST"});
-            const result = await response.json(); alert(result.ok ? "连接成功" : (result.error || "连接失败"));
+          try {
+            const response = await fetch("api/custom-providers/" + encodeURIComponent(p.id) + "/test", {
+              method: "POST",
+              headers: {"Content-Type": "application/json"},
+              body: JSON.stringify({api_key: p.api_key || "", base_url: p.base_url || "", protocol: p.protocol || ""}),
+            });
+            const result = await response.json();
+            alert(result.ok ? (result.message || "连接成功") : (result.error || "连接失败"));
           } catch (_) { alert("连接失败，请检查网络和配置"); }
-          finally { test.disabled = false; test.textContent = "测试已保存的配置"; }
+          finally { test.disabled = false; test.textContent = "测试连接"; }
         }); actions.appendChild(test);
       }
-      if (!builtin) {
+      const presetLink = FIXED_PRESET_LINKS[p.id];
+      if (presetLink) {
+        const regLink = document.createElement("a");
+        regLink.className = "btn btn-outline btn-xs";
+        regLink.href = presetLink.url;
+        regLink.target = "_blank";
+        regLink.rel = "noopener noreferrer";
+        regLink.textContent = presetLink.label;
+        regLink.style.textDecoration = "none";
+        actions.appendChild(regLink);
+      }
+      if (!isFixedPreset) {
         const remove = document.createElement("button"); remove.type = "button"; remove.className = "btn btn-outline btn-xs"; remove.textContent = "删除";
         remove.addEventListener("click", () => { customProviders = customProviders.filter(x => x.id !== p.id); renderCustomProviders(); }); actions.appendChild(remove);
       }
@@ -5522,7 +5560,13 @@ $("#settingsSave").addEventListener("click", async () => {
   try {
     const r = await fetch("api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const d = await r.json();
-    if (d.ok) { await loadCustomProviders(); hideUiModal(settingsModal); }
+    if (d.ok) {
+      await loadCustomProviders();
+      btn.disabled = false;
+      btn.textContent = "已保存 ✓";
+      setTimeout(() => { if (btn.textContent === "已保存 ✓") btn.textContent = "保存设置"; }, 1600);
+      return;
+    }
     else alert("保存失败：" + (d.error || "请检查配置"));
   } catch (e) {
     alert("保存失败: " + e.message);
@@ -5604,7 +5648,7 @@ $("#templateReset").addEventListener("click", resetTemplate);
 // Platform styles config modal
 
 const platformStylesModal = $("#platformStylesModal");
-const STYLE_TYPES = ["主图", "卖点图", "场景图", "尺寸图", "信息图"];
+const STYLE_TYPES = ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"];
 let platformStylesModified = false;
 let platformStylesLoaded = false;
 

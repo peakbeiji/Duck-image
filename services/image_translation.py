@@ -281,7 +281,9 @@ class TranslationService:
                         image_url = image_config["base_url"] if image_config else config.XIAOXIN_IMAGE_BASE_URL
                         submit = submit_image if image_config else submit_secondary
                         result = submit(image_uri, translation_prompt(options, lines), image_key,
-                            model=image_model, base_url=image_url, size="{0}x{1}".format(width, height))
+                            model=image_model, base_url=image_url, size="{0}x{1}".format(width, height),
+                            protocol=image_config.get("protocol", "images") if image_config else "images",
+                            fallback_base_url=image_config.get("fallback_base_url", "") if image_config else "")
                         if not result.get("success"):
                             raise ValueError(result.get("error") or "生图失败")
                         if result.get("b64"):

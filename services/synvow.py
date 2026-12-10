@@ -30,6 +30,10 @@ def _api_base(base_url):
     api_base = (base_url or "").strip().rstrip("/")
     if not api_base:
         raise ValueError("SynVow Base URL is required")
+    for suffix in ("/api/v1", "/v1"):
+        if api_base.endswith(suffix):
+            api_base = api_base[: -len(suffix)].rstrip("/")
+            break
     return api_base
 
 

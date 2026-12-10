@@ -1,6 +1,7 @@
 """AI Image Pipeline — standalone image generation web app."""
 
 import base64
+import hashlib
 import ipaddress
 import json
 import logging
@@ -426,13 +427,33 @@ def _submit_generation_job(job_id, prompts, b64, generation_images, provider, is
             if synvow_image_urls is None:
                 raise RuntimeError("SynVow参考图片上传失败，已取消生成以避免丢失参考图")
 
+        def _prepare_ref_image(img_data):
+            raw_b64, mime = split_data_uri(img_data)
+            if len(raw_b64) < 1_800_000:
+                return img_data
+            try:
+                raw = base64.b64decode(raw_b64)
+                with Image.open(BytesIO(raw)) as im:
+                    if max(im.size) <= 2048 and len(raw) <= 2_500_000:
+                        return img_data
+                    im = im.convert("RGB")
+                    im.thumbnail((2048, 2048), Image.LANCZOS)
+                    buf = BytesIO()
+                    im.save(buf, format="JPEG", quality=92)
+                return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+            except Exception:
+                return img_data
+
+        prepared_images = [_prepare_ref_image(x) for x in (generation_images or [])]
+        prepared_b64 = _prepare_ref_image(b64) if b64 else b64
+
         def submit_one(index, prompt):
             full_prompt = f"{prompt_prefix} {prompt}" if prompt_prefix else prompt
             if is_secondary:
-                return submit_func(b64, full_prompt, size=size, **submit_kwargs)
+                return submit_func(prepared_b64, full_prompt, size=size, **submit_kwargs)
             if provider == "synvow" and synvow_image_urls:
-                return submit_func(b64, full_prompt, size=size, image_urls=synvow_image_urls, **submit_kwargs)
-            return submit_func(b64, full_prompt, size=size, image_b64_list=generation_images, **submit_kwargs)
+                return submit_func(prepared_b64, full_prompt, size=size, image_urls=synvow_image_urls, **submit_kwargs)
+            return submit_func(prepared_b64, full_prompt, size=size, image_b64_list=prepared_images, **submit_kwargs)
 
         submit_workers = len(prompts)
         if provider == "t8star" and len(generation_images) > 1:
@@ -675,16 +696,17 @@ def api_custom_provider_models():
             return jsonify({"error": "地址已更改，请重新输入密钥后获取模型"}), 400
         key = existing.get("api_key", "")
     kind = str(data.get("kind") or (existing or {}).get("kind") or "").strip().lower()
+    protocol = str(data.get("protocol") or (existing or {}).get("protocol") or "").strip().lower() or None
     try:
         if kind in ("llm", "image"):
-            res = list_models_for_kind(url, key, kind)
+            res = list_models_for_kind(url, key, kind, protocol=protocol)
             return jsonify({
                 "models": res["models"],
                 "all_models": res["all_models"],
                 "filtered_count": res["filtered_count"],
                 "kind": kind,
             })
-        return jsonify({"models": list_models(url, key)})
+        return jsonify({"models": list_models(url, key, protocol=protocol)})
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
     except requests.exceptions.SSLError:
@@ -699,16 +721,43 @@ def api_custom_provider_models():
 
 @app.route("/api/custom-providers/<provider_id>/test", methods=["POST"])
 def api_custom_provider_test(provider_id):
-    from services.custom_providers import get_provider, post_text
-    provider = get_provider(provider_id, "llm")
-    if not provider or not provider.get("api_key"):
-        return jsonify({"error": "请先保存接口并填写 API Key"}), 400
+    from services.custom_providers import get_provider, list_models, post_text, request_without_env_proxy
+    data = get_json_object(request, silent=True) if hasattr(request, "get_json") else {}
+    if not isinstance(data, dict):
+        data = {}
+    provider = get_provider(provider_id)
+    if not provider:
+        return jsonify({"error": "未找到该接口配置，请先保存"}), 404
+    api_key = str(data.get("api_key") or provider.get("api_key") or "").strip()
+    base_url = str(data.get("base_url") or provider.get("base_url") or "").strip()
+    protocol = str(data.get("protocol") or provider.get("protocol") or "").strip()
+    if not api_key:
+        return jsonify({"error": "请先填写 API Key"}), 400
+    kind = str(provider.get("kind") or "llm").lower()
     try:
-        text = post_text(provider["api_key"], provider["base_url"], provider["model"],
-                         "请简短回答。", [], "请回复 OK。", protocol=provider["protocol"], timeout=30)
+        if kind == "image":
+            if protocol == "synvow_async":
+                api_base = base_url.rstrip("/")
+                r = request_without_env_proxy(
+                    "GET",
+                    api_base + "/api/account/summary",
+                    headers={"Authorization": "Bearer " + api_key},
+                    timeout=(10, 20),
+                )
+                if not getattr(r, "ok", False):
+                    return jsonify({"error": "连接或鉴权失败（HTTP {}）".format(getattr(r, "status_code", 502))}), 502
+                return jsonify({"ok": True, "message": "Synvow 连接与密钥验证成功（未扣费生图）"})
+            models = list_models(base_url, api_key, protocol=protocol or None)
+            if not models:
+                return jsonify({"error": "接口已响应，但未返回可用模型"}), 502
+            return jsonify({"ok": True, "message": "连接与密钥验证成功（未扣费生图）"})
+        text = post_text(api_key, base_url, provider["model"],
+                         "请简短回答。", [], "请回复 OK。", protocol=protocol or "chat", timeout=30)
         if not text:
             return jsonify({"error": "接口已响应，但未返回文本"}), 502
-        return jsonify({"ok": True})
+        return jsonify({"ok": True, "message": "连接成功"})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
     except Exception:
         return jsonify({"error": "连接失败，请检查协议、地址、模型、密钥和网络"}), 502
 
@@ -905,18 +954,32 @@ def _build_image_urls(data):
     return image_urls
 
 
-def _make_analysis_data_uri(image_data, max_side=1280, quality=82):
-    """Resize uploaded images for vision analysis only; generation still uses originals."""
+_ANALYSIS_IMG_CACHE = {}
+_ANALYSIS_IMG_CACHE_LOCK = threading.Lock()
+
+
+def _make_analysis_data_uri(image_data, max_side=960, quality=76):
+    """Resize uploaded images for vision analysis only (with SHA-256 cache); generation still uses sharp originals."""
     raw_b64, _ = split_data_uri(image_data)
+    cache_key = (hashlib.sha256(raw_b64.encode("ascii", errors="ignore")).hexdigest(), max_side, quality)
+    with _ANALYSIS_IMG_CACHE_LOCK:
+        cached = _ANALYSIS_IMG_CACHE.get(cache_key)
+    if cached:
+        return cached
     try:
         raw = base64.b64decode(raw_b64)
         with Image.open(BytesIO(raw)) as img:
             img = img.convert("RGB")
             img.thumbnail((max_side, max_side), Image.LANCZOS)
             out = BytesIO()
-            img.save(out, format="JPEG", quality=quality, optimize=True)
+            img.save(out, format="JPEG", quality=quality)
         compressed = base64.b64encode(out.getvalue()).decode()
-        return f"data:image/jpeg;base64,{compressed}"
+        uri = f"data:image/jpeg;base64,{compressed}"
+        with _ANALYSIS_IMG_CACHE_LOCK:
+            if len(_ANALYSIS_IMG_CACHE) > 64:
+                _ANALYSIS_IMG_CACHE.clear()
+            _ANALYSIS_IMG_CACHE[cache_key] = uri
+        return uri
     except Exception:
         return make_data_uri(image_data)
 
@@ -1046,7 +1109,13 @@ def api_generate():
     if custom:
         submit_normal = submit_secondary = submit_image
         submit_func = submit_secondary if is_secondary else submit_normal
-        submit_kwargs = {"api_key": custom["api_key"], "model": selected_model(custom, data.get("image_model")), "base_url": custom["base_url"]}
+        submit_kwargs = {
+            "api_key": custom["api_key"],
+            "model": selected_model(custom, data.get("image_model")),
+            "base_url": custom["base_url"],
+            "protocol": custom.get("protocol", "images"),
+            "fallback_base_url": custom.get("fallback_base_url", ""),
+        }
     else:
         submit_normal, submit_secondary, key_attr, model_attr, base_url_attr = PROVIDER_SUBMIT[provider]
         submit_func = submit_secondary if is_secondary else submit_normal

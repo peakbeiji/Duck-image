@@ -91,6 +91,8 @@ def resolve_image_provider(provider, is_secondary, image_model, provider_submit_
             "api_key": custom["api_key"],
             "model": selected_model(custom, image_model),
             "base_url": custom["base_url"],
+            "protocol": custom.get("protocol", "images"),
+            "fallback_base_url": custom.get("fallback_base_url", ""),
         }
     else:
         submit_normal, submit_secondary, key_attr, model_attr, base_url_attr = provider_submit_map[provider]

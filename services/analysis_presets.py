@@ -295,6 +295,49 @@ def delete_custom_preset(preset_id, path=None):
         return True
 
 
+_PER_IMAGE_TEXT_MAP = {
+    # 主图背景 & 文案
+    "bg_white": "纯白棚拍背景",
+    "bg_solid": "质感纯色背景",
+    "bg_table": "微场景台面",
+    "bg_dark": "高级暗调背景",
+    "copy_none": "不要文字（纯视觉无任何文字）",
+    "copy_headline": "极简大标题",
+    "copy_badge": "标题+卖点徽章",
+    # 场景图装修风格 & 文字
+    "deco_nordic": "北欧极简装修/环境风格",
+    "deco_cream": "奶油温馨装修/环境风格",
+    "deco_wood": "原木日系装修/环境风格",
+    "deco_luxury": "现代轻奢装修/环境风格",
+    "deco_industrial": "工业科技装修/环境风格",
+    "deco_outdoor": "户外自然实景",
+    "scene_no_text": "画面绝对不要出现任何文字、标签或水印（纯视觉场景）",
+    "scene_light_text": "允许少量氛围文字",
+    # 尺寸图
+    "size_outline": "外轮廓尺寸标注线",
+    "size_multi_view": "多视角三视图尺寸",
+    "size_ref_prop": "实物比例参照对比（如手拿或桌面参照）",
+    "size_core_only": "仅标注核心长宽高",
+    "size_full_detail": "含细节与配件尺寸",
+    # 信息图
+    "info_material": "材质用料",
+    "info_specs": "规格参数",
+    "info_steps": "使用步骤",
+    "info_accessories": "配件清单",
+    "info_light": "轻量信息卡排版",
+    "info_matrix": "丰富参数矩阵排版",
+    # 对比图
+    "cmp_material": "对比材质用料落差",
+    "cmp_craft": "对比做工细节落差",
+    "cmp_experience": "对比使用体验落差",
+    "cmp_durability": "对比耐用度落差",
+    "split_lr": "固定采用左右分屏对比",
+    "split_tb": "固定采用上下分屏对比",
+    "cmp_badge_only": "仅用简洁 ❌ vs ✓ 对比标识",
+    "cmp_badge_short": "使用 ❌ vs ✓ 配合短句对比说明",
+}
+
+
 def compile_analysis_preferences(preferences, path=None):
     """Compile selected preset + dimension overrides into (directive_text, temperature)."""
     if not isinstance(preferences, dict) or not preferences:
@@ -341,9 +384,51 @@ def compile_analysis_preferences(preferences, path=None):
     if extra_rules:
         lines.append("用户自定义附加规则：{0}".format(extra_rules))
 
-    if not lines:
+    per_items = preferences.get("per_image_preferences")
+    per_lines = []
+    if isinstance(per_items, list):
+        for item in per_items[:24]:
+            if not isinstance(item, dict):
+                continue
+            slot_label = _text(item.get("slot_label") or item.get("label") or item.get("image_type"))
+            if not slot_label:
+                continue
+            parts = []
+            raw_item_focus = item.get("selling_focus")
+            if isinstance(raw_item_focus, str):
+                raw_item_focus = [raw_item_focus]
+            item_focus = [
+                _directive_for("selling_focus", _text(k))
+                for k in (raw_item_focus or [])
+                if _text(k) in _valid_ids("selling_focus")
+            ]
+            item_focus = [d for d in item_focus if d]
+            if item_focus:
+                parts.append("侧重：" + "；".join(item_focus))
+            d_dir = _directive_for("copy_density", _text(item.get("copy_density")))
+            if d_dir:
+                parts.append("文案密度：" + d_dir)
+            c_dir = _directive_for("creativity", _text(item.get("creativity")))
+            if c_dir:
+                parts.append("创意度：" + c_dir)
+            extra_fields = item.get("custom_options")
+            if isinstance(extra_fields, dict):
+                for fk, fv in extra_fields.items():
+                    vals = fv if isinstance(fv, list) else [fv]
+                    mapped = [_PER_IMAGE_TEXT_MAP.get(_text(v)) for v in vals if _PER_IMAGE_TEXT_MAP.get(_text(v))]
+                    if mapped:
+                        parts.append("、".join(mapped))
+            if parts:
+                per_lines.append("- 【{0}】：{1}".format(slot_label, " | ".join(parts)))
+
+    if not lines and not per_lines:
         return "", temperature
-    return "【用户选定视觉方向预设】\n" + "\n".join("- " + line for line in lines), temperature
+    out = []
+    if lines:
+        out.append("【用户选定视觉方向预设】\n" + "\n".join("- " + line for line in lines))
+    if per_lines:
+        out.append("【逐图/逐模块独立微调要求（必须严格一一对应落实到对应图片或模块中）】\n" + "\n".join(per_lines))
+    return "\n\n".join(out), temperature
 
 
 def merge_extra_info_with_preferences(extra_info, preferences, path=None):

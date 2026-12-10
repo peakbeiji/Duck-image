@@ -112,6 +112,15 @@ def build_system_prompt(ratio="3:4", platform="通用电商平台", lang="中文
     else:
         sp = sp.replace("((name))", "该产品")
 
+    if country:
+        try:
+            from config import get_country_aesthetic_hint
+            hint = get_country_aesthetic_hint(country)
+            if hint:
+                sp += f"\n\n目标国家审美与环境本地化（{country}）：{hint}"
+        except Exception:
+            pass
+
     if mode == "detail":
         if detail_styles:
             sp += "\n\n以下为【" + platform + "】平台的详情页视觉规范，请严格融入对应模块的提示词中："
@@ -123,7 +132,7 @@ def build_system_prompt(ratio="3:4", platform="通用电商平台", lang="中文
         if type_counts:
             parts = []
             total = 0
-            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图"]:
+            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"]:
                 c = type_counts.get(t, 0)
                 if c > 0:
                     parts.append(f"{t}{c}张")
@@ -135,7 +144,7 @@ def build_system_prompt(ratio="3:4", platform="通用电商平台", lang="中文
             counts = Counter(types)
             parts = []
             total = 0
-            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图"]:
+            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"]:
                 c = counts.get(t, 0)
                 if c > 0:
                     parts.append(f"{t}{c}张")
@@ -145,7 +154,7 @@ def build_system_prompt(ratio="3:4", platform="通用电商平台", lang="中文
 
         if platform_styles:
             sp += "\n\n以下为【" + platform + "】平台的各图类型视觉规范，请将其转化为具体视觉场景描述融入对应类型的提示词中，禁止将规范原文写入提示词："
-            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图"]:
+            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"]:
                 if t in platform_styles and platform_styles[t]:
                     sp += f"\n- {t}：{platform_styles[t]}"
 

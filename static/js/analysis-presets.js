@@ -11,6 +11,8 @@
     selling_focus: [],
     copy_density: "",
     creativity: "",
+    perImage: {},
+    activeAccordionKey: "",
     expanded: false,
     editingPresetId: "",
   };
@@ -34,6 +36,7 @@
       state.selling_focus = Array.isArray(saved.selling_focus) ? saved.selling_focus : [];
       state.copy_density = saved.copy_density || "";
       state.creativity = saved.creativity || "";
+      state.perImage = saved.perImage && typeof saved.perImage === "object" ? saved.perImage : {};
     } catch (e) {
       // ignore storage errors
     }
@@ -47,10 +50,135 @@
         selling_focus: state.selling_focus,
         copy_density: state.copy_density,
         creativity: state.creativity,
+        perImage: state.perImage,
       }));
     } catch (e) {
       // ignore storage errors
     }
+  }
+
+  function getCurrentImageSlots() {
+    const mode = document.body.dataset.imageMode || "set";
+    if (mode === "detail") {
+      return [
+        { key: "detail_1", slot_label: "模块 1 · 首屏海报", image_type: "detail" },
+        { key: "detail_2", slot_label: "模块 2 · 功能卖点", image_type: "detail" },
+        { key: "detail_3", slot_label: "模块 3 · 细节/场景", image_type: "detail" },
+        { key: "detail_4", slot_label: "模块 4 · 对比升级/参数", image_type: "detail" },
+      ];
+    }
+    const order = ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"];
+    const slots = [];
+    order.forEach((type) => {
+      const inp = document.querySelector(`.type-count-input[data-type="${type}"]`);
+      const count = Math.max(0, Number(inp ? inp.value : 0) || 0);
+      for (let i = 1; i <= count; i++) {
+        slots.push({
+          key: `${type}_${i}`,
+          slot_label: `${type} ${i}`,
+          image_type: type,
+        });
+      }
+    });
+    if (!slots.length) {
+      slots.push({ key: "主图_1", slot_label: "主图 1", image_type: "主图" });
+    }
+    return slots;
+  }
+
+  const SLOT_TYPE_CONFIG = {
+    主图: [
+      { key: "main_bg", label: "背景取向", multi: false, options: [
+        { id: "bg_white", label: "纯白棚拍" },
+        { id: "bg_solid", label: "质感纯色" },
+        { id: "bg_table", label: "微场景台面" },
+        { id: "bg_dark", label: "高级暗调" },
+      ]},
+      { key: "main_copy", label: "画面文案", multi: false, options: [
+        { id: "copy_none", label: "不要文字" },
+        { id: "copy_headline", label: "极简大标题" },
+        { id: "copy_badge", label: "标题+卖点徽章" },
+      ]},
+    ],
+    卖点图: [
+      { key: "selling_focus", label: "卖点侧重（可多选）", multi: true, fromDim: "selling_focus" },
+      { key: "copy_density", label: "文案密度", multi: false, fromDim: "copy_density" },
+    ],
+    场景图: [
+      { key: "scene_deco", label: "装修 / 环境风格", multi: false, options: [
+        { id: "deco_nordic", label: "北欧极简" },
+        { id: "deco_cream", label: "奶油温馨" },
+        { id: "deco_wood", label: "原木日系" },
+        { id: "deco_luxury", label: "现代轻奢" },
+        { id: "deco_industrial", label: "工业科技" },
+        { id: "deco_outdoor", label: "户外自然" },
+      ]},
+      { key: "scene_text", label: "画面文字", multi: false, options: [
+        { id: "scene_no_text", label: "不要文字" },
+        { id: "scene_light_text", label: "允许少量氛围字" },
+      ]},
+    ],
+    尺寸图: [
+      { key: "size_style", label: "展示方式", multi: false, options: [
+        { id: "size_outline", label: "外轮廓标注线" },
+        { id: "size_multi_view", label: "多视角尺寸" },
+        { id: "size_ref_prop", label: "实物比例参照" },
+      ]},
+      { key: "size_density", label: "标注密度", multi: false, options: [
+        { id: "size_core_only", label: "仅核心长宽高" },
+        { id: "size_full_detail", label: "含细节与配件尺寸" },
+      ]},
+    ],
+    信息图: [
+      { key: "info_focus", label: "信息侧重（可多选）", multi: true, options: [
+        { id: "info_material", label: "材质用料" },
+        { id: "info_specs", label: "规格参数" },
+        { id: "info_steps", label: "使用步骤" },
+        { id: "info_accessories", label: "配件清单" },
+      ]},
+      { key: "info_layout", label: "排版密度", multi: false, options: [
+        { id: "info_light", label: "轻量信息卡" },
+        { id: "info_matrix", label: "丰富参数矩阵" },
+      ]},
+    ],
+    对比图: [
+      { key: "cmp_focus", label: "对比焦点（可多选）", multi: true, options: [
+        { id: "cmp_material", label: "材质用料" },
+        { id: "cmp_craft", label: "做工细节" },
+        { id: "cmp_experience", label: "使用体验" },
+        { id: "cmp_durability", label: "耐用度" },
+      ]},
+      { key: "cmp_split", label: "分屏方式", multi: false, options: [
+        { id: "split_lr", label: "左右分屏" },
+        { id: "split_tb", label: "上下分屏" },
+      ]},
+      { key: "cmp_badge", label: "对比标识", multi: false, options: [
+        { id: "cmp_badge_only", label: "简洁 ❌ vs ✓" },
+        { id: "cmp_badge_short", label: "带短句对比说明" },
+      ]},
+    ],
+  };
+
+  function slotConfigKey(slot) {
+    if (slot.key === "detail_1") return "主图";
+    if (slot.key === "detail_2") return "卖点图";
+    if (slot.key === "detail_3") return "场景图";
+    if (slot.key === "detail_4") return "对比图";
+    return slot.image_type || "主图";
+  }
+
+  function getSlotPrefs(key) {
+    const existing = state.perImage[key];
+    if (existing && typeof existing === "object") {
+      return existing;
+    }
+    return {};
+  }
+
+  function setSlotPrefs(key, patch) {
+    const cur = getSlotPrefs(key);
+    state.perImage[key] = { ...cur, ...patch };
+    saveState();
   }
 
   function allPresets() {
@@ -68,6 +196,27 @@
     if (state.selling_focus && state.selling_focus.length) prefs.selling_focus = [...state.selling_focus];
     if (state.copy_density) prefs.copy_density = state.copy_density;
     if (state.creativity) prefs.creativity = state.creativity;
+    const slots = getCurrentImageSlots();
+    const perItems = slots.map((slot) => {
+      const sp = getSlotPrefs(slot.key);
+      const custom_options = {};
+      const rows = SLOT_TYPE_CONFIG[slotConfigKey(slot)] || [];
+      rows.forEach((r) => {
+        if (r.fromDim) return;
+        const val = sp[r.key];
+        if ((Array.isArray(val) && val.length) || (!Array.isArray(val) && val)) {
+          custom_options[r.key] = val;
+        }
+      });
+      return {
+        slot_label: slot.slot_label,
+        image_type: slot.image_type,
+        selling_focus: Array.isArray(sp.selling_focus) ? sp.selling_focus : [],
+        copy_density: sp.copy_density || "",
+        custom_options,
+      };
+    }).filter((x) => (x.selling_focus && x.selling_focus.length) || x.copy_density || Object.keys(x.custom_options || {}).length);
+    if (perItems.length) prefs.per_image_preferences = perItems;
     return Object.keys(prefs).length ? prefs : null;
   }
 
@@ -78,7 +227,7 @@
   window.fetch = function (resource, options) {
     try {
       const url = typeof resource === "string" ? resource : (resource && resource.url) || "";
-      const isAnalysisRoute = /\/api\/(prompts|professional\/design-plan|spu\/design-plan|professional\/rewrite-image|spu\/rewrite-image)(\?|$)/.test(url);
+      const isAnalysisRoute = /(?:^|\/)api\/(prompts|professional\/design-plan|spu\/design-plan|professional\/rewrite-image|spu\/rewrite-image)(?:\?|$)/.test(url);
       if (isAnalysisRoute && options && typeof options.body === "string") {
         const prefs = getAnalysisPreferences();
         if (prefs) {
@@ -340,17 +489,67 @@
       return `<button type="button" class="analysis-preset-chip ${active}" data-preset-id="${esc(item.id)}" title="${esc(item.summary || item.style_prompt || "")}">${esc(item.name)}${editIcon}</button>`;
     }).join("");
 
-    const dimSection = (groupKey, label, multi) => {
+    const dimSection = (groupKey, label, multi, slotKey, slotVal) => {
       const items = state.dimensions[groupKey] || [];
       if (!items.length) return "";
       const chips = items.map((opt) => {
-        const isActive = multi
-          ? state.selling_focus.includes(opt.id)
-          : state[groupKey] === opt.id;
-        return `<button type="button" class="analysis-dim-chip ${isActive ? "active" : ""}" data-dim-group="${groupKey}" data-dim-id="${esc(opt.id)}" data-dim-multi="${multi ? "1" : "0"}" title="${esc(opt.directive)}">${esc(opt.label)}</button>`;
+        const isActive = slotKey
+          ? (multi ? (slotVal || []).includes(opt.id) : slotVal === opt.id)
+          : (multi ? state.selling_focus.includes(opt.id) : state[groupKey] === opt.id);
+        return `<button type="button" class="analysis-dim-chip ${isActive ? "active" : ""}" data-dim-group="${groupKey}" data-dim-id="${esc(opt.id)}" data-dim-multi="${multi ? "1" : "0"}" ${slotKey ? `data-slot-key="${esc(slotKey)}"` : ""} title="${esc(opt.directive)}">${esc(opt.label)}</button>`;
       }).join("");
       return `<div class="analysis-dim-row"><span class="analysis-dim-label">${label}</span><div class="analysis-dim-chips">${chips}</div></div>`;
     };
+
+    const labelOfDim = (groupKey, id) => {
+      const found = (state.dimensions[groupKey] || []).find((x) => x.id === id);
+      return found ? found.label : id;
+    };
+
+    const slots = getCurrentImageSlots();
+    if (!slots.some((s) => s.key === state.activeAccordionKey)) {
+      state.activeAccordionKey = slots[0] ? slots[0].key : "";
+    }
+
+    const accordionHtml = slots.map((slot) => {
+      const sp = getSlotPrefs(slot.key);
+      const isOpen = state.activeAccordionKey === slot.key;
+      const rows = SLOT_TYPE_CONFIG[slotConfigKey(slot)] || [];
+      const summaryParts = [];
+      rows.forEach((r) => {
+        const opts = r.fromDim ? (state.dimensions[r.fromDim] || []) : (r.options || []);
+        const val = sp[r.key];
+        const vals = Array.isArray(val) ? val : (val ? [val] : []);
+        vals.forEach((vid) => {
+          const found = opts.find((o) => o.id === vid);
+          if (found) summaryParts.push(found.label);
+        });
+      });
+      const summaryLabel = summaryParts.length ? summaryParts.join(" · ") : "默认";
+      const bodyRowsHtml = rows.map((r) => {
+        const opts = r.fromDim ? (state.dimensions[r.fromDim] || []) : (r.options || []);
+        if (!opts.length) return "";
+        const val = sp[r.key];
+        const chips = opts.map((opt) => {
+          const isActive = r.multi
+            ? (Array.isArray(val) && val.includes(opt.id))
+            : val === opt.id;
+          return `<button type="button" class="analysis-dim-chip ${isActive ? "active" : ""}" data-slot-key="${esc(slot.key)}" data-dim-group="${esc(r.key)}" data-dim-id="${esc(opt.id)}" data-dim-multi="${r.multi ? "1" : "0"}" title="${esc(opt.directive || opt.label)}">${esc(opt.label)}</button>`;
+        }).join("");
+        return `<div class="analysis-dim-row"><span class="analysis-dim-label">${esc(r.label)}</span><div class="analysis-dim-chips">${chips}</div></div>`;
+      }).join("");
+      return `
+        <div class="per-image-card ${isOpen ? "is-open" : ""}">
+          <button type="button" class="per-image-card-head" data-acc-key="${esc(slot.key)}">
+            <span class="per-image-card-title">${esc(slot.slot_label)}</span>
+            <span class="per-image-card-meta">${esc(summaryLabel)} ${isOpen ? "▾" : "▸"}</span>
+          </button>
+          <div class="per-image-card-body" style="display:${isOpen ? "flex" : "none"}">
+            ${bodyRowsHtml}
+          </div>
+        </div>
+      `;
+    }).join("");
 
     const summaryText = activePreset
       ? `${activePreset.name}：${activePreset.summary || activePreset.style_prompt || ""}`
@@ -370,10 +569,12 @@
       <div class="analysis-preset-chips">${chipsHtml}</div>
       <div class="analysis-presets-summary">${esc(summaryText)}</div>
       <div class="analysis-dimensions-box" style="display:${state.expanded ? "flex" : "none"}">
-        ${dimSection("background_lighting", "背景与光影", false)}
-        ${dimSection("selling_focus", "卖点侧重（可多选）", true)}
-        ${dimSection("copy_density", "画面文案密度", false)}
-        ${dimSection("creativity", "分析创意度（稳健 / 均衡 / 创意）", false)}
+        ${dimSection("background_lighting", "全局背景与光影", false, "", "")}
+        ${dimSection("creativity", "分析创意度（稳健 / 均衡 / 创意）", false, "", "")}
+        <div class="per-image-accordion">
+          <div class="analysis-dim-label" style="margin-bottom:4px">按图 / 模块独立微调（点选展开）</div>
+          ${accordionHtml}
+        </div>
       </div>
     `;
 
@@ -382,6 +583,14 @@
       renderPanel();
     });
     panel.querySelector("#newAnalysisPresetBtn").addEventListener("click", () => openPresetModal(null));
+
+    panel.querySelectorAll(".per-image-card-head").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.accKey;
+        state.activeAccordionKey = state.activeAccordionKey === key ? "" : key;
+        renderPanel();
+      });
+    });
 
     panel.querySelectorAll(".analysis-preset-chip").forEach((btn) => {
       btn.addEventListener("click", (ev) => {
@@ -401,16 +610,27 @@
         const group = btn.dataset.dimGroup;
         const id = btn.dataset.dimId;
         const multi = btn.dataset.dimMulti === "1";
-        if (multi) {
+        const slotKey = btn.dataset.slotKey || "";
+        if (slotKey) {
+          const cur = getSlotPrefs(slotKey);
+          if (multi) {
+            const arr = Array.isArray(cur[group]) ? cur[group] : [];
+            const nextArr = arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id];
+            setSlotPrefs(slotKey, { [group]: nextArr });
+          } else {
+            setSlotPrefs(slotKey, { [group]: cur[group] === id ? "" : id });
+          }
+        } else if (multi) {
           if (state.selling_focus.includes(id)) {
             state.selling_focus = state.selling_focus.filter((x) => x !== id);
           } else {
             state.selling_focus = [...state.selling_focus, id];
           }
+          saveState();
         } else {
           state[group] = state[group] === id ? "" : id;
+          saveState();
         }
-        saveState();
         renderPanel();
       });
     });
@@ -437,5 +657,10 @@
   document.addEventListener("DOMContentLoaded", () => {
     loadSavedState();
     fetchPresets();
+    document.addEventListener("click", (ev) => {
+      if (ev.target.closest(".type-count-btn") || ev.target.closest("#modeTabs .mode-tab")) {
+        setTimeout(renderPanel, 20);
+      }
+    });
   });
 })();

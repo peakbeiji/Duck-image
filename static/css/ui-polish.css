@@ -181,6 +181,13 @@ body[data-theme="fresh"] .setting select:disabled {
   min-width: 0;
 }
 
+body[data-theme="fresh"] .model-source-grid .setting {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
 .model-source-grid select,
 .quick-settings select {
   width: 100%;

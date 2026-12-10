@@ -14,7 +14,6 @@ from services.base import detect_mime, make_data_uri, split_data_uri
 from services.doubao_cp import analyze as doubao_cp_analyze, build_system_prompt, generate_listing
 from services.synvow import SIZE_TO_RATIO, _extract_urls, poll as synvow_poll, submit as synvow_submit
 from services.t8star import poll as t8star_poll, submit as t8star_submit
-from services.t8star_url import submit as t8star_url_submit
 from services.apimart import poll as apimart_poll, submit as apimart_submit
 from services.packy import submit as packy_submit
 from services.superbaiss_image import submit as superbaiss_submit
@@ -452,31 +451,6 @@ class CoreUtilityTests(unittest.TestCase):
         self.assertFalse(result["success"])
         self.assertTrue(result["task_failed"])
         self.assertIn("HTTP 403", result["error"])
-
-    def test_t8star_url_reference_upload_failure_does_not_submit_without_image(self):
-        with patch("services.t8star_url._upload_to_scdn", return_value=None), \
-             patch("services.t8star_url.requests.post") as post:
-            result = t8star_url_submit("iVBORw0KGgo_ref", "prompt", "key")
-
-        self.assertFalse(result["success"])
-        self.assertIn("参考图片上传失败", result["error"])
-        post.assert_not_called()
-
-    def test_t8star_url_allows_text_to_image_without_reference(self):
-        calls = []
-
-        class Response:
-            def raise_for_status(self):
-                return None
-
-            def json(self):
-                return {"data": {"task_id": "task_123"}}
-
-        with patch("services.t8star_url.requests.post", lambda url, **kwargs: calls.append((url, kwargs)) or Response()):
-            result = t8star_url_submit(None, "text-only prompt", "key", image_b64_list=[])
-
-        self.assertTrue(result["success"])
-        self.assertNotIn("image", calls[0][1]["json"])
 
     def test_packy_uses_generations_endpoint_without_reference(self):
         calls = []

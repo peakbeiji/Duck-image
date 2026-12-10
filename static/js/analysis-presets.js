@@ -67,7 +67,7 @@
         { key: "detail_4", slot_label: "模块 4 · 对比升级/参数", image_type: "detail" },
       ];
     }
-    const order = ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"];
+    const order = ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图", "配件清单图"];
     const slots = [];
     order.forEach((type) => {
       const inp = document.querySelector(`.type-count-input[data-type="${type}"]`);
@@ -155,6 +155,20 @@
       { key: "cmp_badge", label: "对比标识", multi: false, options: [
         { id: "cmp_badge_only", label: "简洁 ❌ vs ✓" },
         { id: "cmp_badge_short", label: "带短句对比说明" },
+      ]},
+    ],
+    配件清单图: [
+      { key: "acc_layout", label: "构图方式", multi: false, options: [
+        { id: "acc_flatlay", label: "平铺俯拍全家福" },
+        { id: "acc_grid", label: "分格编号展示" },
+      ]},
+      { key: "acc_scope", label: "展示范围", multi: false, options: [
+        { id: "acc_with_main", label: "含主体+配件" },
+        { id: "acc_only", label: "仅展示配件" },
+      ]},
+      { key: "acc_label", label: "标注方式", multi: false, options: [
+        { id: "acc_qty_name", label: "标清名称与数量" },
+        { id: "acc_name_only", label: "仅标名称" },
       ]},
     ],
   };
@@ -247,12 +261,12 @@
   function ensurePanelMount() {
     let panel = document.getElementById("analysisPresetsPanel");
     if (panel) return panel;
-    const extraWrap = document.querySelector(".extra-info-wrap");
-    if (!extraWrap || !extraWrap.parentNode) return null;
+    const anchor = document.querySelector(".listing-keywords-input-wrap") || document.querySelector(".extra-info-wrap");
+    if (!anchor || !anchor.parentNode) return null;
     panel = document.createElement("div");
     panel.id = "analysisPresetsPanel";
     panel.className = "analysis-presets-panel product-context-field";
-    extraWrap.parentNode.insertBefore(panel, extraWrap);
+    anchor.parentNode.insertBefore(panel, anchor);
     return panel;
   }
 
@@ -657,6 +671,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     loadSavedState();
     fetchPresets();
+    window.addEventListener("imageSlotsChanged", () => renderPanel());
     document.addEventListener("click", (ev) => {
       if (ev.target.closest(".type-count-btn") || ev.target.closest("#modeTabs .mode-tab")) {
         setTimeout(renderPanel, 20);

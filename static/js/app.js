@@ -250,7 +250,7 @@ function runIntroMotion() {
 // Constants
 
 const SIZE_MAP = { "1:1": "1024x1024", "3:4": "1024x1360", "4:3": "1360x1024", "9:16": "1024x1792", "16:9": "1536x1024" };
-const TYPE_ORDER = ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"];
+const TYPE_ORDER = ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图", "配件清单图"];
 const LS_KEY = "ai-image-tool-state";
 
 const CURRENT_JOB_KEY = "ai-image-tool-current-job";
@@ -943,10 +943,12 @@ function syncTypeCountUi() {
 function applyTypeCountChange() {
   syncImageCountFromTypeCounts();
   syncTypeCountUi();
+  if (typeof syncQuickSetTemplateUi === "function") syncQuickSetTemplateUi();
   updateModeUI();
   saveState();
   updateProfessionalUploadCount();
   renderQualityCheckPanel();
+  window.dispatchEvent(new CustomEvent("imageSlotsChanged"));
 }
 
 function setTypeCountValue(type, nextValue) {
@@ -979,6 +981,7 @@ function openTypeCountPopover() {
   $("#countPicker")?.classList.add("is-open");
   toggle.setAttribute("aria-expanded", "true");
   syncTypeCountUi();
+  if (typeof syncQuickSetTemplateUi === "function") syncQuickSetTemplateUi();
 }
 
 function closeTypeCountPopover() {
@@ -1056,6 +1059,7 @@ function normalizeDownloadTypeName(typeName) {
     size: "尺寸图",
     info: "信息图",
     compare: "对比图",
+    accessories: "配件清单图",
     detail: "详情图",
     "主图": "主图",
     "卖点": "卖点",
@@ -1068,6 +1072,8 @@ function normalizeDownloadTypeName(typeName) {
     "信息图": "信息图",
     "对比": "对比图",
     "对比图": "对比图",
+    "配件清单": "配件清单图",
+    "配件清单图": "配件清单图",
     "详情图": "详情图",
     "详情页长图": "详情页长图",
   };
@@ -1199,6 +1205,8 @@ function buildAnalysisBody() {
     type_counts: getTypeCounts(),
     extra_info: $("#extraInfo").value.trim(),
     listing_keywords: $("#listingTargetKeywords").value.trim(),
+    keywords_in_prompts: Boolean($("#keywordsInPromptsToggle")?.checked ?? true),
+    generate_listing: Boolean($("#generateListingToggle")?.checked ?? false),
     custom_template: getCustomTemplate()
   };
 }
@@ -1781,10 +1789,18 @@ function sendRestartRequest() {
 
 // ── LocalStorage ──
 
+let platformUserSelected = false;
+
+function getDefaultPlatformKey() {
+  if (platformConfig && platformConfig.ozon) return "ozon";
+  return Object.keys(platformConfig || {})[0] || "";
+}
+
 function saveState() {
   const state = {
     mode: currentMode,
     platform: $("#platformSelect").value,
+    platformUserSelected: Boolean(platformUserSelected),
     country: $("#countrySelect").value,
     ratio: $("#ratioSelect").value,
     textEnabled: $("#textToggle").checked,
@@ -1824,16 +1840,21 @@ function loadState() {
       });
     }
     setPromptWorkflow("quick");
-    if (s.platform && platformConfig[s.platform]) {
+    platformUserSelected = Boolean(s.platformUserSelected);
+    if (platformUserSelected && s.platform && platformConfig[s.platform]) {
       $("#platformSelect").value = s.platform;
       updateCountrySelect();
-    }
-    if (s.country) {
-      const countrySel = $("#countrySelect");
-      if (countrySel.querySelector(`option[value="${s.country}"]`)) {
-        countrySel.value = s.country;
-        updateLangDisplay();
+      if (s.country) {
+        const countrySel = $("#countrySelect");
+        if (countrySel.querySelector(`option[value="${s.country}"]`)) {
+          countrySel.value = s.country;
+          updateLangDisplay();
+        }
       }
+    } else {
+      platformUserSelected = false;
+      $("#platformSelect").value = getDefaultPlatformKey();
+      updateCountrySelect();
     }
     if (s.ratio) $("#ratioSelect").value = s.ratio;
     if (s.textEnabled !== undefined) {
@@ -1860,7 +1881,9 @@ function loadState() {
     refreshSelectedModels("#analyzerSelect", "#analyzerModelSelect", s.analyzer_model);
     refreshSelectedModels("#providerSelect", "#imageModelSelect", s.image_model);
     renderSpuSkuUploadGrid();
+    syncImageCountFromTypeCounts();
     syncTypeCountUi();
+    if (typeof syncQuickSetTemplateUi === "function") syncQuickSetTemplateUi();
     updateModeUI();
     closeTypeCountPopover();
   } catch(e) {}
@@ -2816,7 +2839,7 @@ function initPlatformSelect() {
     opt.textContent = `${cfg.label}（${cfg.region}）`;
     sel.appendChild(opt);
   });
-  sel.value = Object.keys(platformConfig || {})[0] || "";
+  sel.value = getDefaultPlatformKey();
   updateCountrySelect();
 }
 
@@ -2850,7 +2873,7 @@ function updateLangDisplay() {
   }
 }
 
-$("#platformSelect").addEventListener("change", () => { updateCountrySelect(); saveState(); renderQualityCheckPanel(); });
+$("#platformSelect").addEventListener("change", () => { platformUserSelected = true; updateCountrySelect(); saveState(); renderQualityCheckPanel(); });
 $("#countrySelect").addEventListener("change", () => { updateLangDisplay(); saveState(); renderQualityCheckPanel(); });
 $("#ratioSelect").addEventListener("change", () => {
   updateResultAspectRatio();
@@ -3278,7 +3301,9 @@ async function generateQuickPrompts() {
     });
     const d = await r.json();
     const prompts = d.prompts || [];
-    renderListing(d.listing, body.langLabel || body.lang || "目标语言", body.lang || "");
+    if (d.listing && Object.keys(d.listing).length) {
+      renderListing(d.listing, body.langLabel || body.lang || "目标语言", body.lang || "");
+    }
     renderPromptFields(prompts);
     if (prompts.length > 0 && !prompts[0].startsWith("(")) {
       $("#promptsStatus").textContent = `已生成 ${prompts.length} 条提示词`;
@@ -3622,7 +3647,43 @@ function updateTypeCountInputs(n) {
     inp.max = n;
   });
   syncTypeCountUi();
+  if (typeof syncQuickSetTemplateUi === "function") syncQuickSetTemplateUi();
 }
+
+const QUICK_SET_TEMPLATES = {
+  "1": { "主图": 1, "卖点图": 0, "场景图": 0, "尺寸图": 0, "信息图": 0, "对比图": 0, "配件清单图": 0 },
+  "5": { "主图": 1, "卖点图": 2, "场景图": 1, "尺寸图": 0, "信息图": 1, "对比图": 0, "配件清单图": 0 },
+  "8": { "主图": 1, "卖点图": 2, "场景图": 2, "尺寸图": 1, "信息图": 1, "对比图": 1, "配件清单图": 0 },
+};
+
+function syncQuickSetTemplateUi() {
+  const counts = {};
+  TYPE_ORDER.forEach(t => { counts[t] = 0; });
+  getTypeCountInputs().forEach(inp => {
+    counts[inp.dataset.type] = Math.max(0, parseInt(inp.value, 10) || 0);
+  });
+  const breakdownEl = $("#quickSetBreakdown");
+  if (breakdownEl) {
+    const parts = TYPE_ORDER.filter(t => counts[t] > 0).map(t => `${t}×${counts[t]}`);
+    breakdownEl.textContent = parts.length ? parts.join(" · ") : "主图×1";
+  }
+  $$(".quick-set-pill[data-quick-tpl]").forEach(btn => {
+    const tpl = QUICK_SET_TEMPLATES[btn.dataset.quickTpl];
+    const matched = tpl && TYPE_ORDER.every(t => Number(counts[t] || 0) === Number(tpl[t] || 0));
+    btn.classList.toggle("active", Boolean(matched));
+  });
+}
+
+$$(".quick-set-pill[data-quick-tpl]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const tpl = QUICK_SET_TEMPLATES[btn.dataset.quickTpl];
+    if (!tpl) return;
+    getTypeCountInputs().forEach(inp => {
+      inp.value = Math.max(0, Number(tpl[inp.dataset.type] || 0));
+    });
+    applyTypeCountChange();
+  });
+});
 
 $$("#typeCounts .type-count-btn").forEach(btn => {
   btn.addEventListener("click", (e) => {
@@ -3631,6 +3692,7 @@ $$("#typeCounts .type-count-btn").forEach(btn => {
     if (!input) return;
     const step = parseInt(e.currentTarget.dataset.step) || 0;
     setTypeCountValue(input.dataset.type, (parseInt(input.value) || 0) + step);
+    syncQuickSetTemplateUi();
   });
 });
 
@@ -4031,12 +4093,50 @@ async function regenerateResultCard(card) {
 $("#promptModalGenerate").addEventListener("click", async () => {
   if (promptModalIdx < 0 || !ensurePrimaryImageSelected()) return;
 
-  const btn = $("#promptModalGenerate");
+  const targetIdx = promptModalIdx;
   const promptText = $("#promptModalText").value.trim();
   if (!promptText) { alert("提示词不能为空"); return; }
 
-  btn.disabled = true;
-  btn.textContent = "生成中...";
+  const sourcePromptEl = $(`#prompt${targetIdx}`);
+  if (sourcePromptEl) {
+    sourcePromptEl.value = promptText;
+    checkGenerateReady();
+    updatePromptQualityHint();
+    renderQualityCheckPanel();
+  }
+
+  const label = getPromptLabels()[targetIdx] || `图${targetIdx + 1}`;
+  closePromptModal();
+
+  const grid = $("#resultsGrid");
+  const existingSlot = document.getElementById(`resultCard${targetIdx}`);
+  const replacePlaceholder = Boolean(existingSlot && existingSlot.classList.contains("result-placeholder"));
+  const cardId = replacePlaceholder ? `resultCard${targetIdx}` : `resultCard_extra_${Date.now()}`;
+  const loadingCard = document.createElement("div");
+  loadingCard.className = "result-loading generating";
+  loadingCard.id = cardId;
+  loadingCard.innerHTML = `<div class="pulse-img"></div><div class="pulse-label">${esc(label)}</div><div class="pulse-status">生成中...</div>`;
+  if (replacePlaceholder && existingSlot) {
+    existingSlot.replaceWith(loadingCard);
+  } else if (grid) {
+    grid.appendChild(loadingCard);
+  }
+  loadingCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  const markCardFailed = (msg) => {
+    if (replacePlaceholder) {
+      const fallback = document.createElement("div");
+      fallback.className = "result-placeholder";
+      fallback.id = cardId;
+      fallback.textContent = label;
+      loadingCard.replaceWith(fallback);
+    } else {
+      loadingCard.classList.remove("generating");
+      const statusEl = loadingCard.querySelector(".pulse-status");
+      if (statusEl) statusEl.textContent = "生成失败";
+    }
+    alert(msg);
+  };
 
   try {
     const { platform, platformLabel, country, lang, countryLabel, langLabel } = _getCountryLang();
@@ -4073,35 +4173,29 @@ $("#promptModalGenerate").addEventListener("click", async () => {
     pollJob(init.job_id, {
       statusUrl,
       onDone(job) {
-        btn.disabled = false;
-        btn.textContent = "生成图片";
         if (job.results?.length > 0 && job.results[0].success) {
-          const label = getPromptLabels()[promptModalIdx] || `图${promptModalIdx + 1}`;
-          const el = createResultCard(job.results[0], label);
-          el.id = `resultCard_extra_${Date.now()}`;
-          $("#resultsGrid").appendChild(el);
+          const el = createResultCard(job.results[0], label, replacePlaceholder ? targetIdx : undefined);
+          el.id = cardId;
+          if (loadingCard.parentNode) {
+            loadingCard.replaceWith(el);
+          } else if (grid) {
+            grid.appendChild(el);
+          }
           $("#resultsActions").style.display = "flex";
           animateIn([el], { y: 18, duration: 0.3 });
-          closePromptModal();
         } else {
-          alert("生成失败: " + (job.results[0]?.error || "未知错误"));
+          markCardFailed("生成失败: " + (job.results?.[0]?.error || "未知错误"));
         }
       },
       onFailed(job, error) {
-        btn.disabled = false;
-        btn.textContent = "生成图片";
-        alert("生成失败: " + error.message);
+        markCardFailed("生成失败: " + error.message);
       },
       onError(e) {
-        btn.disabled = false;
-        btn.textContent = "生成图片";
-        alert("轮询失败: " + e.message);
+        markCardFailed("轮询失败: " + e.message);
       }
     });
   } catch (e) {
-    btn.disabled = false;
-    btn.textContent = "生成图片";
-    alert("请求失败: " + e.message);
+    markCardFailed("请求失败: " + e.message);
   }
 });
 
@@ -5648,7 +5742,7 @@ $("#templateReset").addEventListener("click", resetTemplate);
 // Platform styles config modal
 
 const platformStylesModal = $("#platformStylesModal");
-const STYLE_TYPES = ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"];
+const STYLE_TYPES = ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图", "配件清单图"];
 let platformStylesModified = false;
 let platformStylesLoaded = false;
 

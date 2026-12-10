@@ -197,6 +197,16 @@ body[data-theme="fresh"] .model-source-grid .setting {
   text-overflow: ellipsis;
 }
 
+.quick-set-bar {
+  padding-top: 6px;
+  border-top: 1px dashed var(--border, rgba(148, 163, 184, 0.25));
+}
+.quick-set-pill.active {
+  background: linear-gradient(135deg, #10bfa5, #2bd47d) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+
 /* 4. SPU SKU empty drop hint & upload button: balanced full-width layout */
 .spu-sku-empty {
   grid-column: 1 / -1;

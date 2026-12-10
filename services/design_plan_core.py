@@ -7,7 +7,7 @@ import json
 import re
 
 
-IMAGE_TYPE_ORDER = ["main", "selling_point", "scene", "size", "info", "compare", "detail"]
+IMAGE_TYPE_ORDER = ["main", "selling_point", "scene", "size", "info", "compare", "accessories", "detail"]
 IMAGE_TYPE_LABELS = {
     "main": "主图",
     "selling_point": "卖点图",
@@ -15,6 +15,7 @@ IMAGE_TYPE_LABELS = {
     "size": "尺寸图",
     "info": "信息图",
     "compare": "对比图",
+    "accessories": "配件清单图",
     "detail": "详情图",
     "主图": "main",
     "卖点图": "selling_point",
@@ -22,6 +23,7 @@ IMAGE_TYPE_LABELS = {
     "尺寸图": "size",
     "信息图": "info",
     "对比图": "compare",
+    "配件清单图": "accessories",
     "详情图": "detail",
 }
 
@@ -32,6 +34,7 @@ IMAGE_ROLE_RULES = {
     "size": "尺寸图：呈现尺寸、比例、安装距离、结构尺度或空间占用信息，画面必须包含尺寸标注线和数值。",
     "info": "信息图：整理功能参数、材质、配置、适用范围或服务信息，画面必须包含信息卡片/参数展示区域，信息层级清楚。",
     "compare": "对比图：根据产品竖/横形态智能采用左右或上下分屏对比构图，一侧展示粗糙廉价/易损变形的普通同类品并带负向对比标识，另一侧严格保持参考原图商品的精细外观、高级材质与光影并带正向优势标识，视觉反差明确；禁止编造尺寸数值与真实竞品品牌名。",
+    "accessories": "配件清单图：整齐平铺俯拍或分格展示商品主体与全部真实随附配件，标注名称与数量，严禁凭空编造不存在的赠品或配件。",
     "detail": "详情图：按详情页逻辑组织模块，分段展示产品、卖点、场景、参数、对比优势和信任信息，每个模块包含明确的商业视觉元素。",
 }
 

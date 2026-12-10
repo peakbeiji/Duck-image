@@ -141,7 +141,7 @@ def extract_task_id(data: dict) -> Optional[str]:
 
 
 def poll_t8star(api_base: str, meta: dict) -> Optional[dict]:
-    """Shared poll logic for T8Star-compatible APIs (t8star, t8star_url).
+    """Shared poll logic for T8Star-compatible APIs.
     Returns result dict or None if still pending.
     """
     headers = meta["headers"]

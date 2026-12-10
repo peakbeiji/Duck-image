@@ -543,7 +543,7 @@ def api_upload():
 
 # ── Settings ──
 
-SETTINGS_PATH = os.path.join(config.WRITABLE_DIR, "settings.json")
+SETTINGS_PATH = config.SETTINGS_PATH
 
 
 def _mask_key(k):
@@ -670,6 +670,7 @@ def api_settings_post():
             elif platform in s["platform_styles"]:
                 del s["platform_styles"][platform]
 
+    os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
     with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
         json.dump(s, f, ensure_ascii=False, indent=2)
 
@@ -900,7 +901,7 @@ def api_prompts():
             "image_count": data.get("image_count", 6),
             "type_counts": data.get("type_counts"),
             "extra_info": merged_extra_info,
-            "target_keywords": data.get("listing_keywords", ""),
+            "target_keywords": data.get("listing_keywords", "") if data.get("keywords_in_prompts", True) else "",
             "custom_rules": data.get("custom_rules", ""),
             "custom_template": config.DOUBAO_CP_CUSTOM_TEMPLATE or data.get("custom_template", ""),
             "platform": platform,
@@ -921,11 +922,15 @@ def api_prompts():
                                   target_keywords=data.get("listing_keywords", ""),
                                   platform_rules=config.PLATFORM_CONFIG.get(platform, {}).get("listing_rules", {}))
 
-    with ThreadPoolExecutor(max_workers=2) as ex:
-        prompts_future = ex.submit(run_prompts)
-        listing_future = ex.submit(run_listing)
-        prompts = _fit_prompts_to_slots(prompts_future.result(), _prompt_slot_count(data))
-        listing = listing_future.result()
+    if data.get("generate_listing", False):
+        with ThreadPoolExecutor(max_workers=2) as ex:
+            prompts_future = ex.submit(run_prompts)
+            listing_future = ex.submit(run_listing)
+            prompts = _fit_prompts_to_slots(prompts_future.result(), _prompt_slot_count(data))
+            listing = listing_future.result()
+    else:
+        prompts = _fit_prompts_to_slots(run_prompts(), _prompt_slot_count(data))
+        listing = {}
 
     return jsonify({"prompts": prompts, "listing": listing, "analyzer": backend["name"]})
 

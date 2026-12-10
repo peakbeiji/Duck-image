@@ -335,6 +335,13 @@ _PER_IMAGE_TEXT_MAP = {
     "split_tb": "固定采用上下分屏对比",
     "cmp_badge_only": "仅用简洁 ❌ vs ✓ 对比标识",
     "cmp_badge_short": "使用 ❌ vs ✓ 配合短句对比说明",
+    # 配件清单图
+    "acc_flatlay": "整齐平铺俯拍全家福",
+    "acc_grid": "分格编号卡片展示",
+    "acc_with_main": "展示主体+全部随附配件",
+    "acc_only": "仅展示随附配件",
+    "acc_qty_name": "标清配件名称与数量",
+    "acc_name_only": "仅标配件名称",
 }
 
 

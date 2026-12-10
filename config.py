@@ -17,22 +17,73 @@ def _get_writable_dir():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def _get_persistent_settings_path():
+    if getattr(sys, "frozen", False):
+        appdata = os.environ.get("APPDATA") or os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
+        return os.path.join(appdata, "DuckImage", "settings.json")
+    return os.path.join(WRITABLE_DIR, "settings.json")
+
+
 DATA_DIR = _get_data_dir()
 WRITABLE_DIR = _get_writable_dir()
 
-SETTINGS_PATH = os.path.join(WRITABLE_DIR, "settings.json")
+SETTINGS_PATH = _get_persistent_settings_path()
 UPLOAD_FOLDER = os.path.join(WRITABLE_DIR, "uploads")
+
+
+def _seed_or_merge_settings():
+    """Ensure frozen builds persist user API keys in %APPDATA%\\DuckImage\\settings.json across EXE updates."""
+    if not getattr(sys, "frozen", False):
+        return
+    bundle_candidates = [os.path.join(WRITABLE_DIR, "settings.json"), os.path.join(DATA_DIR, "settings.json")]
+    bundle_data = {}
+    for p in bundle_candidates:
+        try:
+            with open(p, "r", encoding="utf-8-sig") as f:
+                bundle_data = json.load(f)
+                if isinstance(bundle_data, dict):
+                    break
+        except Exception:
+            continue
+    os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
+    if not os.path.exists(SETTINGS_PATH):
+        if bundle_data:
+            with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
+                json.dump(bundle_data, f, ensure_ascii=False, indent=2)
+        return
+    try:
+        with open(SETTINGS_PATH, "r", encoding="utf-8-sig") as f:
+            user_data = json.load(f)
+        if not isinstance(user_data, dict):
+            return
+        user_cps = user_data.get("custom_providers")
+        bundle_cps = bundle_data.get("custom_providers") if isinstance(bundle_data, dict) else None
+        if isinstance(user_cps, list) and isinstance(bundle_cps, list):
+            existing_ids = {p.get("id") for p in user_cps if isinstance(p, dict)}
+            added = False
+            for bp in bundle_cps:
+                if isinstance(bp, dict) and bp.get("id") and bp.get("id") not in existing_ids:
+                    user_cps.append(bp)
+                    added = True
+            if added:
+                with open(SETTINGS_PATH, "w", encoding="utf-8") as f:
+                    json.dump(user_data, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+_seed_or_merge_settings()
 
 
 def _load_settings():
     candidate_paths = []
-    for path in (SETTINGS_PATH, os.path.join(DATA_DIR, "settings.json")):
+    for path in (SETTINGS_PATH, os.path.join(WRITABLE_DIR, "settings.json"), os.path.join(DATA_DIR, "settings.json")):
         if path not in candidate_paths:
             candidate_paths.append(path)
 
     for path in candidate_paths:
         try:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, "r", encoding="utf-8-sig") as f:
                 return json.load(f)
         except Exception:
             continue
@@ -95,9 +146,6 @@ XIAOXIN_IMAGE_BASE_URL = os.environ.get(
     "XIAOXIN_BASE_URL", _xiaoxin_image.get("base_url") or XIAOXIN_IMAGE_DEFAULT_BASE_URL,
 )
 
-# # CDN upload (reserved)
-# CDN_BASE_URL = os.environ.get("CDN_BASE_URL", "https://img.cdn1.vip")
-
 # App
 _app_settings = _load_settings()
 BIND_HOST = os.environ.get("AI_IMAGE_BIND_HOST", "127.0.0.1")
@@ -138,6 +186,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "采用标准刻度线与数字，信息矩阵罗列对齐。背景根据产品品类和平台风格灵活处理。",
             "信息图": "非尺寸类信息展示，数据罗列清晰，风格与整体统一，不包含尺码内容。",
             "对比图": "工程参数与做工对比分屏，一侧展示粗糙廉价普通品并带客观负向标识，另一侧严格锁定原图精致材质与结构并带正向优势标识，视觉反差清晰。",
+            "配件清单图": "整齐平铺俯拍或分格展示商品主体与全部随附配件，严格核对并标注真实配件名称与数量，工程感清晰。",
         }
     },
     "wildberries": {
@@ -168,6 +217,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "标注线细致优雅，摒弃生硬纯色底。背景根据产品品类和平台风格灵活处理。",
             "信息图": "非尺寸类信息展示，排版优雅，文字自然融入，风格与整体调性一致。",
             "对比图": "保持时尚杂志质感下的智能分屏对比，一侧呈现粗糙老旧普通同类品，另一侧严格保持原图高级质感与光影，对比克制高级。",
+            "配件清单图": "高质感桌面整洁平铺或轻奢分格展示主体与随附配件，排版克制优雅。",
         }
     },
     "shopee": {
@@ -205,6 +255,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "移动端快速阅读适配，字体极大，关键数据加粗变色，结构紧凑。背景根据产品品类灵活处理。",
             "信息图": "非尺寸类信息展示，信息层级分明，适配移动端快速阅读。背景根据产品品类灵活处理。",
             "对比图": "强痛点高饱和分屏对比，一侧呈现粗糙破损或廉价普通款（带明显 ❌ 负向标识），另一侧严格保持原图精细质感（带明显 ✓ 正向标识），视觉冲击力强。",
+            "配件清单图": "高明度整洁平铺或分格编号展示全套产品与配件清单，突出套装齐全感与真实数量。",
         }
     },
     "amazon": {
@@ -236,6 +287,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "极简细线尺寸标注与清晰的本地语单位说明，背景干净克制。",
             "信息图": "规整图标与参数矩阵展示材质、配件与核心特性，干净专业。",
             "对比图": "干净克制的智能分屏对比，一侧展示普通粗糙同类品并带简洁 ❌ 标识，另一侧严格保持原图精细质感与高级光影并带 ✓ 标识，无夸大促销字。",
+            "配件清单图": "纯白或极简浅灰背景整齐平铺展示商品与所有随附配件（What's in the Box），清晰标注英文/本地语名称与数量，严禁虚构赠品。",
         }
     },
     "coupang": {
@@ -258,6 +310,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "干净舒适的韩文标注线与规格对照，适合手机端快速浏览。",
             "信息图": "轻量韩系信息卡片，材质与使用信息层级清楚、留白舒适。",
             "对比图": "韩系高明度智能分屏对比，一侧展示暗沉粗糙普通同类品（❌），另一侧严格保持原图精致质感（✓），反差干脆利落。",
+            "配件清单图": "韩系高明度整洁平铺或分格展示主体与全套配件，标清韩文配件名称与数量。",
         }
     },
     "taobao": {
@@ -280,6 +333,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "清晰的中文尺寸标注线与规格对照表，手机端易读。",
             "信息图": "材质工艺、规格配置信息卡片排版精致，色调与全套统一。",
             "对比图": "高质感智能分屏对比，一侧展示粗糙廉价普通同类品（❌），另一侧严格保持原图精细工艺与高光质感（✓），直观突出升级体验。",
+            "配件清单图": "质感台面或干净背景整齐平铺/分格展示主品与全套配件，清晰标注中文配件名称与数量。",
         }
     },
     "pinduoduo": {
@@ -302,6 +356,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "超大字号中文规格数据，加粗醒目，手机小屏一眼看清。",
             "信息图": "直白明了的中文卖点/参数卡，重点突出、不绕弯子。",
             "对比图": "强视觉冲击分屏对比，一侧展示粗糙易坏普通款并带明显 ❌，另一侧严格保持原图精致厚实做工并带明显 ✓，反差拉满。",
+            "配件清单图": "醒目分格或平铺全家福展示全套配件，大字标注配件名称与数量，突出买到手全套齐全。",
         }
     },
     "douyin": {
@@ -324,6 +379,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "简洁醒目的中文尺寸标注，配合实物比例参照。",
             "信息图": "轻量化中文信息卡片，提炼1-2个记忆点，不堆砌冗长文字。",
             "对比图": "强种草反差分屏对比，一侧展示普通款痛点与粗糙质感（❌），另一侧严格保持原图高颜值精细质感（✓），适合竖屏秒懂。",
+            "配件清单图": "高颜值开箱全家福平铺展示主体与随附配件，节奏明快、数量清晰。",
         }
     },
     "jd": {
@@ -346,6 +402,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "标准化工程感中文刻度线与参数矩阵，精准清晰。",
             "信息图": "规范的材质与性能信息卡，体现品质背书与严谨秩序。",
             "对比图": "专业工业级智能分屏对比，一侧展示普通粗制同类品（❌），另一侧严格保持原图精工细节与高标准质感（✓），客观可信。",
+            "配件清单图": "规范工业级开箱清单平铺或标准分格矩阵，清晰标注各配件名称、规格与数量。",
         }
     },
     "1688": {
@@ -368,6 +425,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "完整准确的中文规格尺寸标注，方便B端采购核对。",
             "信息图": "清晰罗列材质、克重/规格、工艺参数，信息一目了然。",
             "对比图": "实在硬核的智能分屏对比，一侧展示偷工减料粗糙款（❌），另一侧严格保持原图厚实用料与工整细节（✓）。",
+            "配件清单图": "标准全套零件/配件平铺实拍图，清楚标明标配清单与数量，方便采购核对。",
         }
     },
     "xiaohongshu": {
@@ -390,6 +448,7 @@ PLATFORM_CONFIG = {
             "尺寸图": "精致细线中文尺寸标注，融合柔和背景不生硬。",
             "信息图": "轻量高颜值信息贴纸/卡片排版，简洁舒服。",
             "对比图": "干净高级的智能分屏对比，一侧展示普通粗糙款痛点（❌），另一侧严格保持原图精致生活美学与细腻质感（✓）。",
+            "配件清单图": "高颜值开箱桌面平铺全家福，自然光影下展示主体与精致配件清单，排版清爽。",
         }
     },
 }

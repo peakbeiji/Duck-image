@@ -132,7 +132,7 @@ def build_system_prompt(ratio="3:4", platform="通用电商平台", lang="中文
         if type_counts:
             parts = []
             total = 0
-            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"]:
+            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图", "配件清单图"]:
                 c = type_counts.get(t, 0)
                 if c > 0:
                     parts.append(f"{t}{c}张")
@@ -144,7 +144,7 @@ def build_system_prompt(ratio="3:4", platform="通用电商平台", lang="中文
             counts = Counter(types)
             parts = []
             total = 0
-            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"]:
+            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图", "配件清单图"]:
                 c = counts.get(t, 0)
                 if c > 0:
                     parts.append(f"{t}{c}张")
@@ -154,7 +154,7 @@ def build_system_prompt(ratio="3:4", platform="通用电商平台", lang="中文
 
         if platform_styles:
             sp += "\n\n以下为【" + platform + "】平台的各图类型视觉规范，请将其转化为具体视觉场景描述融入对应类型的提示词中，禁止将规范原文写入提示词："
-            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图"]:
+            for t in ["主图", "卖点图", "场景图", "尺寸图", "信息图", "对比图", "配件清单图"]:
                 if t in platform_styles and platform_styles[t]:
                     sp += f"\n- {t}：{platform_styles[t]}"
 
@@ -202,7 +202,8 @@ def analyze(image_url=None, api_key=None, base_url=None, model=None, system_prom
     if mode == "detail":
         data_rule = ("重要：你必须仔细观察所有图片中可见的尺寸标注、材质标签、规格参数、成分说明、认证标志等所有文字和数字信息，"
                      "将这些具体数据明确写入参数信息区的提示词中，写死具体数值和内容（如「高35cm宽20cm深15cm材质ABS+不锈钢」），"
-                     "严禁使用模糊引用。")
+                     "严禁使用模糊引用。"
+                     "主体外观必须严格忠于原参考图，严禁擅自写成纯色或空白，严禁把商品自身的图案/纹理拆解或扩画成外部背景环境。")
         if len(image_urls) == 1:
             user_text = f"分析这个产品图，按规则生成1张详情页长图的提示词。" + data_rule
             if product_name:
@@ -217,7 +218,8 @@ def analyze(image_url=None, api_key=None, base_url=None, model=None, system_prom
                          "重要数据提取规则：仅在【尺寸图】提示词中写入图片中观察到的具体尺寸数据（长宽高深cm/重量kg/尺码），"
                          "仅在【信息图】提示词中写入材质/规格/功能参数等非尺寸信息。"
                          "主图、卖点图、场景图不需要写这些具体数据，只需描述视觉场景。"
-                         "严禁使用「尺码数据」「材质信息」等模糊引用，必须写死实际观察到的数值。")
+                         "严禁使用「尺码数据」「材质信息」等模糊引用，必须写死实际观察到的数值。"
+                         "主体外观保真规则：严格保持参考图中商品原有的颜色、材质、纹理与图案特征，严禁擅自写成纯色或空白；严格区分商品主体与外部环境，严禁将商品自身的图案或纹理元素拆解扩画成外部背景。")
             if product_name:
                 user_text = f"产品「{product_name}」：{user_text}"
         else:
@@ -226,7 +228,8 @@ def analyze(image_url=None, api_key=None, base_url=None, model=None, system_prom
                          "重要数据提取规则：仅在【尺寸图】提示词中写入图片中观察到的具体尺寸数据（长宽高深cm/重量kg/尺码），"
                          "仅在【信息图】提示词中写入材质/规格/功能参数等非尺寸信息。"
                          "主图、卖点图、场景图不需要写这些具体数据，只需描述视觉场景。"
-                         "严禁使用「尺码数据」「材质信息」「根据图片」等模糊引用，必须写死实际观察到的数值。")
+                         "严禁使用「尺码数据」「材质信息」「根据图片」等模糊引用，必须写死实际观察到的数值。"
+                         "主体外观保真规则：严格保持参考图中商品原有的颜色、材质、纹理与图案特征，严禁擅自写成纯色或空白；严格区分商品主体与外部环境，严禁将商品自身的图案或纹理元素拆解扩画成外部背景。")
             if product_name:
                 user_text = f"产品「{product_name}」：{user_text}"
 

@@ -5384,45 +5384,6 @@ settingsCategoryTabs.forEach((tab, index) => {
   });
 });
 
-$("#restartServerBtn").addEventListener("click", async () => {
-  const btn = $("#restartServerBtn");
-  if (!confirm("确定重启后端服务吗？当前生成中的任务可能需要稍后从历史记录恢复查看。")) return;
-
-  btn.disabled = true;
-  btn.textContent = "重启中...";
-  $("#promptsStatus").textContent = "正在重启后端服务，控制台窗口会保留...";
-  let willReload = false;
-
-  try {
-    let previousStartedAt = null;
-    try {
-      previousStartedAt = (await getServerHealth(1500)).started_at;
-    } catch (e) {
-      previousStartedAt = null;
-    }
-
-    const restartRequest = sendRestartRequest().catch(() => null);
-    $("#promptsStatus").textContent = "重启请求已发送，页面将在服务恢复后自动刷新...";
-    await Promise.race([
-      waitForServerReady(12000, previousStartedAt),
-      delay(6000)
-    ]);
-    await Promise.race([restartRequest, delay(100)]);
-    $("#promptsStatus").textContent = "正在刷新页面...";
-    btn.textContent = "刷新中...";
-    willReload = true;
-    window.location.reload();
-    return;
-  } catch (e) {
-    $("#promptsStatus").textContent = "重启失败: " + e.message;
-  } finally {
-    if (!willReload) {
-      btn.disabled = false;
-      btn.textContent = "重启服务";
-    }
-  }
-});
-
 // User-defined protocol profiles; keys are write-only.
 let customProviders = [];
 function customId() {

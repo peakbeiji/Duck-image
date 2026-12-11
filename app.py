@@ -158,22 +158,30 @@ def _delayed_restart(delay=0.7):
     except Exception:
         pass
     try:
-        helper_code = (
-            "import json, os, subprocess, sys, time;"
-            "args=json.loads(sys.argv[1]);"
-            "cwd=sys.argv[2];"
-            "time.sleep(1.8);"
-            "subprocess.Popen(args, cwd=cwd, close_fds=True)"
-        )
         popen_kwargs = {"close_fds": True}
         if os.name == "nt":
             popen_kwargs["creationflags"] = (
                 subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS
             )
-        subprocess.Popen(
-            [sys.executable, "-c", helper_code, json.dumps(args), os.getcwd()],
-            **popen_kwargs,
-        )
+        if getattr(sys, "frozen", False) and os.name == "nt":
+            quoted = subprocess.list2cmdline(args)
+            subprocess.Popen(
+                ["cmd", "/c", f"ping 127.0.0.1 -n 3 >nul & start \"\" {quoted}"],
+                cwd=os.getcwd(),
+                **popen_kwargs,
+            )
+        else:
+            helper_code = (
+                "import json, os, subprocess, sys, time;"
+                "args=json.loads(sys.argv[1]);"
+                "cwd=sys.argv[2];"
+                "time.sleep(1.8);"
+                "subprocess.Popen(args, cwd=cwd, close_fds=True)"
+            )
+            subprocess.Popen(
+                [sys.executable, "-c", helper_code, json.dumps(args), os.getcwd()],
+                **popen_kwargs,
+            )
     except Exception:
         logger.exception("Failed to spawn replacement server process")
         with _restart_lock:
@@ -1296,7 +1304,7 @@ def api_history_clear():
 
 def _read_free_templates():
     try:
-        with open(FREE_TEMPLATES_PATH, "r", encoding="utf-8") as f:
+        with open(FREE_TEMPLATES_PATH, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
         return data if isinstance(data, list) else []
     except (FileNotFoundError, json.JSONDecodeError, OSError):
@@ -1531,6 +1539,9 @@ if __name__ == "__main__":
         debug = config.DEBUG
     else:
         debug = False
-        import webbrowser
-        webbrowser.open(f"http://127.0.0.1:{config.PORT}")
+        def _open_browser_when_ready():
+            import webbrowser
+            time.sleep(0.9)
+            webbrowser.open(f"http://127.0.0.1:{config.PORT}")
+        threading.Thread(target=_open_browser_when_ready, daemon=True).start()
     app.run(host=config.BIND_HOST, port=config.PORT, debug=debug, threaded=True, use_reloader=False)

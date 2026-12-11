@@ -898,6 +898,7 @@ class ProfessionalEndpointRegressionTests(unittest.TestCase):
                     "lang": "en",
                     "langLabel": "English",
                     "image_count": 1,
+                    "generate_listing": True,
                 },
             )
 

@@ -12,7 +12,7 @@ def _load_detail_template():
         base = os.path.dirname(os.path.abspath(__file__))
     path = os.path.join(base, "生图固定版本-详情图版.txt")
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, "r", encoding="utf-8-sig") as f:
             return f.read().strip()
     except Exception:
         return ""

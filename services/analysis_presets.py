@@ -145,7 +145,7 @@ def _directive_for(group_name, item_id):
 def _read_custom_presets(path=None):
     target = path or ANALYSIS_PRESETS_PATH
     try:
-        with open(target, "r", encoding="utf-8") as f:
+        with open(target, "r", encoding="utf-8-sig") as f:
             data = json.load(f)
         if isinstance(data, list):
             return [item for item in data if isinstance(item, dict)]

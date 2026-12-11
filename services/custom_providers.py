@@ -222,7 +222,7 @@ _IMAGE_MODEL_TOKENS = (
     "hidream", "bagel", "playground-v", "auraflow", "pixart", "-image-", "_image_",
 )
 _LLM_MODEL_TOKENS = (
-    "gpt-3", "gpt-4", "gpt-5", "chatgpt", "claude", "deepseek", "gemini",
+    "gpt-3", "gpt-4", "gpt-5", "gpt-6", "chatgpt", "claude", "deepseek", "gemini",
     "qwen", "doubao", "glm-", "chatglm", "llama", "mistral", "mixtral",
     "kimi", "moonshot", "ernie", "baichuan", "minimax", "abab", "spark",
     "hunyuan", "grok-", "step-", "command-r", "sonar", "phi-", "gemma",

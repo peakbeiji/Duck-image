@@ -111,7 +111,7 @@ def test_llm_connection_test_uses_saved_protocol(registry):
     with patch.object(custom, 'post_text', return_value='OK') as post:
         assert client.post('/api/custom-providers/' + llm['id'] + '/test').get_json()['ok']
         assert post.call_args.kwargs['protocol'] == 'responses'
-    assert client.post('/api/custom-providers/nonexistent/test').status_code == 400
+    assert client.post('/api/custom-providers/nonexistent/test').status_code == 404
 
 
 def test_default_deepseek_requires_only_key(registry):

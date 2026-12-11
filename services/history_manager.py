@@ -33,7 +33,7 @@ class HistoryManager:
 
     def _read_unlocked(self) -> Dict[str, dict]:
         try:
-            with open(self.path, "r", encoding="utf-8") as f:
+            with open(self.path, "r", encoding="utf-8-sig") as f:
                 data = json.load(f)
             return data if isinstance(data, dict) else {}
         except FileNotFoundError:

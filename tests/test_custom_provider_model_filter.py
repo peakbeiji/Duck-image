@@ -2,10 +2,10 @@
 """Tests for separating LLM and Image models in open-source custom_providers."""
 
 import app as app_module
-from services.custom_providers import classify_model_kind, filter_models_by_kind
+from services.custom_providers import infer_model_kind, list_models_for_kind
 
 
-def test_classify_model_kind_and_filter_llm_vs_image():
+def test_infer_model_kind_and_list_models_for_kind(monkeypatch):
     sample_ids = [
         "codex-auto-review",
         "gpt-5.6-sol",
@@ -19,17 +19,31 @@ def test_classify_model_kind_and_filter_llm_vs_image():
         "whisper-1",
         "text-embedding-3-large",
     ]
-    models = [{"id": mid, "name": mid, "input_modalities": [], "kind": classify_model_kind(mid)} for mid in sample_ids]
+    assert {mid for mid in sample_ids if infer_model_kind(mid) == "llm"} == {
+        "codex-auto-review", "gpt-5.6-sol", "gpt-6-sol", "gpt-6.2-astra",
+    }
+    assert {mid for mid in sample_ids if infer_model_kind(mid) == "image"} == {
+        "gpt-image-2", "gpt-image-2-5-flare", "gpt-image-2.5-sunburst", "nano-banana-2", "flux-pro",
+    }
 
-    llm_models, llm_filtered = filter_models_by_kind(models, "llm")
-    llm_ids = {m["id"] for m in llm_models}
-    assert llm_ids == {"codex-auto-review", "gpt-5.6-sol", "gpt-6-sol", "gpt-6.2-astra"}
-    assert llm_filtered == 7
+    class FakeResp:
+        ok = True
+        status_code = 200
 
-    img_models, img_filtered = filter_models_by_kind(models, "image")
-    img_ids = {m["id"] for m in img_models}
-    assert img_ids == {"gpt-image-2", "gpt-image-2-5-flare", "gpt-image-2.5-sunburst", "nano-banana-2", "flux-pro"}
-    assert img_filtered == 6
+        def json(self):
+            return {"data": [{"id": mid} for mid in sample_ids]}
+
+    monkeypatch.setattr("services.custom_providers.request_without_env_proxy", lambda *a, **kw: FakeResp())
+
+    llm_res = list_models_for_kind("https://example.com/v1", "test-key", "llm")
+    assert {m["id"] for m in llm_res["models"]} == {"codex-auto-review", "gpt-5.6-sol", "gpt-6-sol", "gpt-6.2-astra"}
+    assert llm_res["filtered_count"] == 7
+
+    img_res = list_models_for_kind("https://example.com/v1", "test-key", "image")
+    assert {m["id"] for m in img_res["models"]} == {
+        "gpt-image-2", "gpt-image-2-5-flare", "gpt-image-2.5-sunburst", "nano-banana-2", "flux-pro",
+    }
+    assert img_res["filtered_count"] == 6
 
 
 def test_api_custom_provider_models_filters_by_kind(monkeypatch):
@@ -54,7 +68,7 @@ def test_api_custom_provider_models_filters_by_kind(monkeypatch):
         "id": "custom_1",
         "kind": "llm",
         "base_url": "https://example.com/v1",
-        "api_key": "sk-test",
+        "api_key": "test-key",
     })
     assert r_llm.status_code == 200
     d_llm = r_llm.get_json()
@@ -66,7 +80,7 @@ def test_api_custom_provider_models_filters_by_kind(monkeypatch):
         "id": "custom_2",
         "kind": "image",
         "base_url": "https://example.com/v1",
-        "api_key": "sk-test",
+        "api_key": "test-key",
     })
     assert r_img.status_code == 200
     d_img = r_img.get_json()

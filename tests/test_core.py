@@ -651,9 +651,11 @@ class FlaskEndpointTests(unittest.TestCase):
         self.assertEqual(len(cases["cases"]), 541)
 
         first_image = os.path.basename(cases["cases"][0]["image"])
-        with self.client.get(f"/static/data/awesome-gpt-image-2/images/{first_image}") as image_response:
-            self.assertEqual(image_response.status_code, 200)
-            self.assertTrue(image_response.mimetype.startswith("image/"))
+        local_images_dir = os.path.join(app_module.config.DATA_DIR, "static", "data", "awesome-gpt-image-2", "images")
+        if os.path.isdir(local_images_dir):
+            with self.client.get(f"/static/data/awesome-gpt-image-2/images/{first_image}") as image_response:
+                self.assertEqual(image_response.status_code, 200)
+                self.assertTrue(image_response.mimetype.startswith("image/"))
 
         with self.client.get("/static/data/awesome-gpt-image-2/style-library.json") as styles_response:
             self.assertEqual(styles_response.status_code, 200)
@@ -867,6 +869,7 @@ class FlaskEndpointTests(unittest.TestCase):
                     "langLabel": "俄语",
                     "image_count": 1,
                     "listing_keywords": "壁灯,室内壁灯",
+                    "generate_listing": True,
                 },
             )
 

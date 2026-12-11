@@ -8,10 +8,20 @@ $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location $ProjectRoot
 
-$VenvPython = Join-Path $ProjectRoot "venv38\Scripts\python.exe"
-if (Test-Path -LiteralPath $VenvPython) {
-    $Python = $VenvPython
-} else {
+$Python = $null
+foreach ($candidate in @(
+    $env:PYTHON,
+    $env:PYTHON38,
+    (Join-Path $ProjectRoot "venv38\Scripts\python.exe"),
+    (Join-Path $ProjectRoot ".venv\Scripts\python.exe"),
+    (Join-Path $ProjectRoot "venv\Scripts\python.exe")
+)) {
+    if (-not [string]::IsNullOrWhiteSpace($candidate) -and (Test-Path -LiteralPath $candidate -PathType Leaf)) {
+        $Python = $candidate
+        break
+    }
+}
+if (-not $Python) {
     $Python = "python"
 }
 

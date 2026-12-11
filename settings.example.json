@@ -1,30 +1,81 @@
 {
-  "doubao_cp": {
-    "api_key": "",
-    "model": "doubao-seed-2.0-code",
-    "base_url": "https://ark.cn-beijing.volces.com/api/coding/v3",
-    "custom_template": ""
-  },
-  "superbaiss_llm": {
-    "api_key": "",
-    "model": "gpt-5.6-sol",
-    "base_url": "https://superbaiss.duckdns.org/v1"
-  },
-  "synvow": {
-    "api_key": "",
-    "model": "gpt-image-2-1k-2605",
-    "base_url": "https://service.synvow.com/api/v1"
-  },
-  "t8star": {
-    "api_key": "",
-    "model": "gpt-image-2",
-    "base_url": "https://ai.t8star.cn"
-  },
-  "xiaoxin_image": {
-    "api_key": "",
-    "model": "gpt-image-2.5-sunburst",
-    "base_url": "https://nervgate.com/v1"
-  },
+  "custom_providers": [
+    {
+      "id": "custom_0000000000000001",
+      "kind": "llm",
+      "protocol": "chat",
+      "name": "DeepSeek",
+      "base_url": "https://api.deepseek.com",
+      "model": "deepseek-flash",
+      "api_key": "",
+      "models": [
+        "deepseek-flash"
+      ],
+      "enabled_models": [
+        "deepseek-flash"
+      ]
+    },
+    {
+      "id": "custom_2800000000000001",
+      "kind": "image",
+      "protocol": "youkou_async",
+      "name": "优口生图（国内直连主力）",
+      "base_url": "https://api.youkou.cc",
+      "model": "TT-image-2.6-sunburst 必安",
+      "api_key": "",
+      "models": [
+        "TT-image-2.6-sunburst 必安",
+        "TT-image-2.6-flare 必安",
+        "TT-image-2.5 必安"
+      ],
+      "enabled_models": [
+        "TT-image-2.6-sunburst 必安",
+        "TT-image-2.6-flare 必安",
+        "TT-image-2.5 必安"
+      ]
+    },
+    {
+      "id": "custom_0800000000000002",
+      "kind": "image",
+      "protocol": "synvow_async",
+      "name": "Synvow 生图（国内直连备选）",
+      "base_url": "https://service.synvow.com/api/v1",
+      "model": "gpt-image-2.6-sunburst-ch",
+      "api_key": "",
+      "models": [
+        "gpt-image-2.6-sunburst-ch",
+        "gpt-image-2.6-flare-ch",
+        "gpt-image-2.6-wd",
+        "gpt-image-2-1k-2605"
+      ],
+      "enabled_models": [
+        "gpt-image-2.6-sunburst-ch",
+        "gpt-image-2.6-flare-ch",
+        "gpt-image-2.6-wd",
+        "gpt-image-2-1k-2605"
+      ]
+    },
+    {
+      "id": "custom_2200000000000003",
+      "kind": "image",
+      "protocol": "images",
+      "name": "金贝贝生图（备用）",
+      "base_url": "https://jbbt.pages.dev/v1",
+      "model": "gpt-image-2.5",
+      "api_key": "",
+      "fallback_base_url": "https://downstream.jbbtoken.cn/v1",
+      "models": [
+        "gpt-image-2.5",
+        "gpt-image-2.5-ultra-fast",
+        "gpt-image-2"
+      ],
+      "enabled_models": [
+        "gpt-image-2.5",
+        "gpt-image-2.5-ultra-fast",
+        "gpt-image-2"
+      ]
+    }
+  ],
   "port": 28963,
   "max_upload_bytes": 20971520
 }

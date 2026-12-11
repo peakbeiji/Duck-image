@@ -20,7 +20,7 @@ def _load_template(filename):
         base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     path = os.path.join(base, filename)
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, "r", encoding="utf-8-sig") as f:
             return f.read().strip()
     except Exception:
         return ""

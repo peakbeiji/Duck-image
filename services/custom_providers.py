@@ -11,22 +11,107 @@ from services.base import detect_mime, extract_task_id, make_data_uri, poll_t8st
 
 
 DEEPSEEK_ID = "custom_0000000000000001"
-DEEPSEEK_DEFAULT = {"id": DEEPSEEK_ID, "kind": "llm", "protocol": "chat", "name": "DeepSeek",
-                    "base_url": "https://api.deepseek.com", "model": "deepseek-flash", "api_key": ""}
+YOUKOU_ID = "custom_2800000000000001"
+SYNVOW_ID = "custom_0800000000000002"
+JINBEIBEI_ID = "custom_2200000000000003"
+
+DEEPSEEK_DEFAULT = {
+    "id": DEEPSEEK_ID,
+    "kind": "llm",
+    "protocol": "chat",
+    "name": "DeepSeek",
+    "base_url": "https://api.deepseek.com",
+    "model": "deepseek-flash",
+    "api_key": "",
+    "models": ["deepseek-flash"],
+    "enabled_models": ["deepseek-flash"],
+}
+YOUKOU_DEFAULT = {
+    "id": YOUKOU_ID,
+    "kind": "image",
+    "protocol": "youkou_async",
+    "name": "优口生图（国内直连主力）",
+    "base_url": "https://api.youkou.cc",
+    "model": "TT-image-2.6-sunburst 必安",
+    "api_key": "",
+    "models": [
+        "TT-image-2.6-sunburst 必安",
+        "TT-image-2.6-flare 必安",
+        "TT-image-2.5 必安",
+    ],
+    "enabled_models": [
+        "TT-image-2.6-sunburst 必安",
+        "TT-image-2.6-flare 必安",
+        "TT-image-2.5 必安",
+    ],
+}
+SYNVOW_DEFAULT = {
+    "id": SYNVOW_ID,
+    "kind": "image",
+    "protocol": "synvow_async",
+    "name": "Synvow 生图（国内直连备选）",
+    "base_url": "https://service.synvow.com/api/v1",
+    "model": "gpt-image-2.6-sunburst-ch",
+    "api_key": "",
+    "models": [
+        "gpt-image-2.6-sunburst-ch",
+        "gpt-image-2.6-flare-ch",
+        "gpt-image-2.6-wd",
+        "gpt-image-2-1k-2605",
+    ],
+    "enabled_models": [
+        "gpt-image-2.6-sunburst-ch",
+        "gpt-image-2.6-flare-ch",
+        "gpt-image-2.6-wd",
+        "gpt-image-2-1k-2605",
+    ],
+}
+JINBEIBEI_DEFAULT = {
+    "id": JINBEIBEI_ID,
+    "kind": "image",
+    "protocol": "images",
+    "name": "金贝贝生图（备用）",
+    "base_url": "https://jbbt.pages.dev/v1",
+    "model": "gpt-image-2.5",
+    "api_key": "",
+    "fallback_base_url": "https://downstream.jbbtoken.cn/v1",
+    "models": [
+        "gpt-image-2.5",
+        "gpt-image-2.5-ultra-fast",
+        "gpt-image-2",
+    ],
+    "enabled_models": [
+        "gpt-image-2.5",
+        "gpt-image-2.5-ultra-fast",
+        "gpt-image-2",
+    ],
+}
+DEFAULT_PROVIDERS = (
+    DEEPSEEK_DEFAULT,
+    YOUKOU_DEFAULT,
+    SYNVOW_DEFAULT,
+    JINBEIBEI_DEFAULT,
+)
 
 
 def with_default(entries):
-    entries = [p for p in entries if isinstance(p, dict)] if isinstance(entries, list) else []
-    return [with_model_defaults(p) for p in entries]
+    items = [p for p in entries if isinstance(p, dict)] if isinstance(entries, list) else []
+    existing_ids = {p.get("id") for p in items}
+    missing = [p for p in DEFAULT_PROVIDERS if p["id"] not in existing_ids]
+    return [with_model_defaults(p) for p in (items + missing)]
 
 
 def with_model_defaults(provider):
     item = dict(provider)
     model = item.get("model", "")
-    if "models" not in item:
+    if "models" not in item or not isinstance(item["models"], list):
         item["models"] = [model] if model else []
-    if "enabled_models" not in item:
+    else:
+        item["models"] = list(item["models"])
+    if "enabled_models" not in item or not isinstance(item["enabled_models"], list):
         item["enabled_models"] = [model] if model else []
+    else:
+        item["enabled_models"] = list(item["enabled_models"])
     return item
 
 
@@ -45,7 +130,7 @@ def selected_model(provider, requested=None):
 
 def load_providers():
     try:
-        with open(config.SETTINGS_PATH, encoding="utf-8") as f:
+        with open(config.SETTINGS_PATH, encoding="utf-8-sig") as f:
             entries = json.load(f).get("custom_providers", [])
         return with_default(entries)
     except (OSError, ValueError, AttributeError):

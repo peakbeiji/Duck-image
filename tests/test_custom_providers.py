@@ -282,3 +282,39 @@ def test_saved_key_can_be_retained_when_changing_path_on_same_origin(registry):
     edit['base_url'] = 'https://example.test/another-path'
     assert client.post('/api/settings', json={'custom_providers': [edit]}).status_code == 200
     assert custom.get_provider(profile['id'])['api_key'] == 'secret-value'
+
+
+def test_missing_and_bom_settings_return_all_four_default_presets(tmp_path, monkeypatch):
+    missing_path = tmp_path / 'does_not_exist.json'
+    monkeypatch.setattr(config, 'SETTINGS_PATH', str(missing_path))
+    monkeypatch.setattr(app_module, 'SETTINGS_PATH', str(missing_path))
+    app_module.app.config['TESTING'] = True
+    client = app_module.app.test_client()
+
+    expected_ids = [custom.DEEPSEEK_ID, custom.YOUKOU_ID, custom.SYNVOW_ID, custom.JINBEIBEI_ID]
+    loaded = custom.load_providers()
+    assert [p['id'] for p in loaded] == expected_ids
+    assert all(p['api_key'] == '' for p in loaded)
+
+    resp_providers = client.get('/api/settings').get_json()['custom_providers']
+    assert [p['id'] for p in resp_providers] == expected_ids
+    assert all(p['has_key'] is False and 'api_key' not in p for p in resp_providers)
+
+    bom_path = tmp_path / 'bom_settings.json'
+    bom_payload = {
+        'custom_providers': [
+            {**custom.DEEPSEEK_DEFAULT, 'api_key': 'bom-test-key'},
+        ]
+    }
+    bom_path.write_bytes(b'\xef\xbb\xbf' + json.dumps(bom_payload, ensure_ascii=False).encode('utf-8'))
+    monkeypatch.setattr(config, 'SETTINGS_PATH', str(bom_path))
+    monkeypatch.setattr(app_module, 'SETTINGS_PATH', str(bom_path))
+
+    bom_loaded = custom.load_providers()
+    assert [p['id'] for p in bom_loaded] == expected_ids
+    assert bom_loaded[0]['api_key'] == 'bom-test-key'
+    assert all(p['api_key'] == '' for p in bom_loaded[1:])
+    bom_resp = client.get('/api/settings').get_json()['custom_providers']
+    assert [p['id'] for p in bom_resp] == expected_ids
+    assert bom_resp[0]['has_key'] is True
+

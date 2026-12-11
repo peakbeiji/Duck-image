@@ -483,7 +483,7 @@ def get_platform_styles(platform):
     """获取合并后的平台风格（默认+用户自定义）"""
     default_styles = PLATFORM_CONFIG.get(platform, {}).get("styles", {})
     try:
-        with open(SETTINGS_PATH, "r", encoding="utf-8") as f:
+        with open(SETTINGS_PATH, "r", encoding="utf-8-sig") as f:
             s = json.load(f)
     except Exception:
         s = {}

@@ -598,7 +598,7 @@ def _update_config_from_settings(s):
 @app.route("/api/settings", methods=["GET"])
 def api_settings_get():
     try:
-        with open(SETTINGS_PATH, "r", encoding="utf-8") as f:
+        with open(SETTINGS_PATH, "r", encoding="utf-8-sig") as f:
             s = json.load(f)
     except Exception:
         s = {}
@@ -629,7 +629,7 @@ def api_settings_post():
     data = get_json_object(request)
     s = {}
     try:
-        with open(SETTINGS_PATH, "r", encoding="utf-8") as f:
+        with open(SETTINGS_PATH, "r", encoding="utf-8-sig") as f:
             s = json.load(f)
     except Exception:
         pass

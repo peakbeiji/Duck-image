@@ -241,26 +241,138 @@ body[data-theme="fresh"].spu-mode-active .config-actions {
   box-shadow: 0 -6px 16px rgba(15, 23, 42, 0.05);
 }
 
-/* 6. Clean up nested button cards in dark theme */
-body[data-theme="dark"] #platformStylesSetting,
-body[data-theme="dark"] #templateSetting {
-  padding: 0;
-  border: none;
-  background: transparent;
+/* 6. Advanced Config modal styling (fresh + dark) */
+.advanced-config-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #92400e;
 }
 
-body[data-theme="dark"] #platformStylesSetting .btn,
-body[data-theme="dark"] #templateSetting .btn {
-  min-height: 34px;
-  font-size: 12px;
-  color: #cbd5e1;
-  border-color: rgba(148, 163, 184, 0.22);
+.advanced-config-warning strong {
+  font-size: 12.5px;
+  color: #b45309;
+}
+
+.advanced-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.advanced-config-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.advanced-config-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.advanced-config-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.advanced-config-desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+.advanced-config-item .btn {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 12px;
+}
+
+body[data-theme="dark"] .advanced-config-warning {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fde68a;
+}
+
+body[data-theme="dark"] .advanced-config-warning strong {
+  color: #fbbf24;
+}
+
+body[data-theme="dark"] .advanced-config-item {
+  border-color: rgba(148, 163, 184, 0.2);
   background: rgba(255, 255, 255, 0.03);
 }
 
-body[data-theme="dark"] #platformStylesSetting .btn:hover,
-body[data-theme="dark"] #templateSetting .btn:hover {
-  border-color: rgba(56, 189, 248, 0.45);
-  color: #f8fafc;
-  background: rgba(56, 189, 248, 0.08);
+body[data-theme="dark"] .advanced-config-title {
+  color: #f1f5f9;
+}
+
+body[data-theme="dark"] .advanced-config-desc {
+  color: #94a3b8;
+}
+
+/* 7. Prompt detail edit modal: spacious full-view editor */
+.modal.prompt-edit-modal,
+body[data-theme="fresh"] .modal.prompt-edit-modal {
+  width: min(860px, 92vw);
+  max-width: 92vw;
+  height: min(76vh, 680px);
+  max-height: 88vh;
+}
+
+.prompt-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.prompt-modal-char-count {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-hint, #94a3b8);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+}
+
+body[data-theme="fresh"] .prompt-modal-char-count {
+  color: #475569;
+  background: #f1f5f9;
+}
+
+.modal.prompt-edit-modal .modal-body {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 18px;
+  overflow: hidden;
+}
+
+#promptModalText,
+body[data-theme="fresh"] #promptModalText {
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 360px;
+  height: 100%;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.65;
+  resize: none;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
 }

@@ -671,7 +671,7 @@ function getGenerateText() {
 }
 
 function setGenerateButtons(disabled, text) {
-  ["#generateBtn", "#quickGenerateBtn"].forEach(sel => {
+  ["#generateBtn"].forEach(sel => {
     const btn = $(sel);
     if (!btn) return;
     btn.disabled = disabled;
@@ -2282,6 +2282,7 @@ function clearCurrentTask() {
   resetGenerateHint();
   setGenerateButtons(true, getGenerateText());
   saveState();
+  window.dispatchEvent(new CustomEvent("taskCleared"));
 }
 
 function initLoadingCards() {
@@ -3851,16 +3852,31 @@ $("#promptModalCancel").addEventListener("click", closePromptModal);
 $("#promptModalOverlay").addEventListener("click", (e) => { if (e.target === $("#promptModalOverlay")) closePromptModal(); });
 $("#promptModalSave").addEventListener("click", () => {
   if (promptModalIdx >= 0) {
-    $(`#prompt${promptModalIdx}`).value = $("#promptModalText").value;
+    const targetEl = $(`#prompt${promptModalIdx}`);
+    if (targetEl) {
+      targetEl.value = $("#promptModalText").value;
+    }
     checkGenerateReady();
   }
   closePromptModal();
 });
 
+function updatePromptModalCharCount() {
+  const countEl = $("#promptModalCharCount");
+  const textEl = $("#promptModalText");
+  if (!countEl || !textEl) return;
+  countEl.textContent = `${textEl.value.length} 字`;
+}
+
+$("#promptModalText")?.addEventListener("input", updatePromptModalCharCount);
+
 function openPromptModal(idx) {
   promptModalIdx = idx;
   $("#promptModalLabel").textContent = getPromptLabels()[idx] || `图${idx + 1}`;
-  $("#promptModalText").value = $(`#prompt${idx}`).value;
+  const textEl = $("#promptModalText");
+  textEl.value = $(`#prompt${idx}`).value;
+  textEl.scrollTop = 0;
+  updatePromptModalCharCount();
   showUiModal($("#promptModalOverlay"));
 }
 function closePromptModal() {
@@ -4419,7 +4435,6 @@ async function handleGenerateClick() {
 }
 
 $("#generateBtn").addEventListener("click", handleGenerateClick);
-$("#quickGenerateBtn").addEventListener("click", handleGenerateClick);
 
 function showResults(data, workflow = promptWorkflow) {
   const previousResults = Array.isArray(latestResultsData?.results) ? latestResultsData.results : [];
@@ -5660,7 +5675,25 @@ function getCustomTemplate() { return $("#customTemplate").value.trim(); }
 
 $("#customTemplate").addEventListener("input", () => { templateModified = true; });
 
-$("#templateConfigBtn").addEventListener("click", async () => { await loadCustomConfig(); showUiModal(templateModal); });
+const advancedConfigModal = $("#advancedConfigModal");
+if (advancedConfigModal) {
+  const advancedConfigBtn = $("#advancedConfigBtn");
+  if (advancedConfigBtn) {
+    advancedConfigBtn.addEventListener("click", () => showUiModal(advancedConfigModal));
+  }
+  const closeAdvancedConfig = () => hideUiModal(advancedConfigModal);
+  $("#advancedConfigClose")?.addEventListener("click", closeAdvancedConfig);
+  $("#advancedConfigDone")?.addEventListener("click", closeAdvancedConfig);
+  advancedConfigModal.addEventListener("click", (e) => {
+    if (e.target === advancedConfigModal) closeAdvancedConfig();
+  });
+}
+
+$("#templateConfigBtn").addEventListener("click", async () => {
+  if (advancedConfigModal) hideUiModal(advancedConfigModal);
+  await loadCustomConfig();
+  showUiModal(templateModal);
+});
 $("#templateClose").addEventListener("click", () => {
   if (templateModified) {
     if (confirm("模板已修改，是否保存？点击确定保存，取消直接退出。")) { saveCustomConfig(); }
@@ -5796,6 +5829,7 @@ function closePlatformStylesModal() {
 }
 
 $("#platformStylesBtn").addEventListener("click", async () => {
+  if (advancedConfigModal) hideUiModal(advancedConfigModal);
   await loadPlatformStyles();
   showUiModal(platformStylesModal);
 });

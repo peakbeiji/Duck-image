@@ -82,7 +82,16 @@ def analyze_design_plan(
 
     if protocol:
         from services.custom_providers import post_text
-        text = post_text(api_key, base_url, model, prompt, urls, _build_user_text(len(urls), product_name=product_name), protocol=protocol)
+        text = post_text(
+            api_key,
+            base_url,
+            model,
+            prompt,
+            urls,
+            _build_user_text(len(urls), product_name=product_name),
+            protocol=protocol,
+            temperature=temperature,
+        )
         parsed = parse_design_plan(text)
         return normalize_design_plan(parsed, image_count=image_count, type_counts=type_counts, text_enabled=text_enabled, mode=mode)
 

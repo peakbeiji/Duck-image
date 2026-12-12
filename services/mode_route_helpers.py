@@ -171,6 +171,7 @@ def handle_design_plan(data, mode_label, logger, backend_resolver, extra_info_bu
     extra_info, analysis_temp = merge_extra_info_with_preferences(
         base_extra_info,
         data.get("analysis_preferences"),
+        text_enabled=bool(data.get("text_enabled", True)),
     )
     call_kwargs = {
         "image_urls": image_urls,
@@ -468,9 +469,12 @@ def handle_rewrite_image(data, mode_label, logger, backend_resolver, normalizer)
 
     target_image = plan["images"][image_index]
     direction = str(data.get("direction") or "").strip()
-    pref_directive, pref_temp = compile_analysis_preferences(data.get("analysis_preferences"))
-    lang = str(data.get("langLabel") or data.get("lang") or "中文").strip()
     text_enabled = bool(data.get("text_enabled", True))
+    pref_directive, pref_temp = compile_analysis_preferences(
+        data.get("analysis_preferences"),
+        text_enabled=text_enabled,
+    )
+    lang = str(data.get("langLabel") or data.get("lang") or "中文").strip()
 
     system_prompt = (
         "你是专业电商视觉策划师。请在不破坏整套视觉统一性的前提下，为指定的一张图重新设计更有画面感、更具体可执行的单图方案。"
@@ -500,6 +504,7 @@ def handle_rewrite_image(data, mode_label, logger, backend_resolver, normalizer)
                 image_urls,
                 user_text,
                 protocol=custom["protocol"],
+                temperature=0.65 if pref_temp is None else max(float(pref_temp), 0.55),
             )
         else:
             raw_text = _post_chat(

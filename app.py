@@ -888,6 +888,7 @@ def api_prompts():
     merged_extra_info, analysis_temp = merge_extra_info_with_preferences(
         data.get("extra_info", ""),
         data.get("analysis_preferences"),
+        text_enabled=bool(data.get("text_enabled", True)),
     )
 
     backend = _analysis_backend(data)

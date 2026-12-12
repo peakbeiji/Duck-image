@@ -356,11 +356,13 @@ def list_models_for_kind(base_url, api_key, kind, protocol=None):
     }
 
 
-def post_text(api_key, base_url, model, system_prompt, image_urls, user_text, protocol="chat", timeout=90):
+def post_text(api_key, base_url, model, system_prompt, image_urls, user_text, protocol="chat", timeout=90, temperature=None):
     if protocol == "responses":
         content = [{"type": "input_image", "image_url": url} for url in image_urls]
         content.append({"type": "input_text", "text": user_text})
         payload = {"model": model, "input": [{"role": "system", "content": system_prompt}, {"role": "user", "content": content}]}
+        if temperature is not None:
+            payload["temperature"] = float(temperature)
         url = endpoint(base_url, "/responses")
     else:
         if image_urls:
@@ -369,6 +371,8 @@ def post_text(api_key, base_url, model, system_prompt, image_urls, user_text, pr
         else:
             content = user_text
         payload = {"model": model, "messages": [{"role": "system", "content": system_prompt}, {"role": "user", "content": content}]}
+        if temperature is not None:
+            payload["temperature"] = float(temperature)
         url = endpoint(base_url, "/chat/completions")
     response = request_without_env_proxy("POST", url, headers={"Authorization": "Bearer " + api_key}, json=payload, timeout=timeout)
     response.raise_for_status()

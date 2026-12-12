@@ -127,7 +127,10 @@ def analyze(image_url=None, api_key=None, base_url=None, model=None, system_prom
         if protocol:
             from functools import partial
             from services.custom_providers import post_text
-            post = partial(post_text, protocol=protocol)
+            post_kwargs = {"protocol": protocol}
+            if temperature is not None:
+                post_kwargs["temperature"] = temperature
+            post = partial(post_text, **post_kwargs)
             text = post(
                 api_key,
                 base_url,

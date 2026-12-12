@@ -9,8 +9,8 @@
 <link rel="apple-touch-icon" href="static/assets/app_icon_256.png">
 <link rel="stylesheet" href="static/css/style.css?v=free-templates-close-20260905">
 <link rel="stylesheet" href="static/css/translation.css?v=translation-export-20260929">
-<link rel="stylesheet" href="static/css/ui-polish.css?v=20261210k">
-<link rel="stylesheet" href="static/css/analysis-presets.css?v=20261210e">
+<link rel="stylesheet" href="static/css/ui-polish.css?v=20261212b">
+<link rel="stylesheet" href="static/css/analysis-presets.css?v=20261212j">
 </head>
 <body data-theme="fresh">
 
@@ -30,8 +30,8 @@
       <button class="btn btn-ghost" id="historyBtn" title="查看历史任务">历史记录</button>
       <button class="btn btn-ghost" id="storageBtn" title="管理图片空间">图片空间</button>
       <button class="btn btn-clear-task" id="newTaskBtn" title="清空当前任务，快速进入下一批商品">新建任务</button>
-      <button class="btn btn-gradient" id="quickGenerateBtn" disabled>一键生成套图</button>
-      <button class="btn btn-ghost" id="settingsBtn" title="全局设置">⚙ 设置</button>
+      <button class="btn btn-ghost" id="advancedConfigBtn" title="国家语言风格与底层提示词模板（高级配置）">高级配置</button>
+      <button class="btn btn-ghost" id="settingsBtn" title="AI接口与模型配置">⚙ AI配置</button>
     </div>
   </header>
 
@@ -151,14 +151,6 @@
         <div class="setting product-context-field" id="analyzerModelSetting"><label for="analyzerModelSelect">分析模型</label><select id="analyzerModelSelect"></select></div>
         <div class="setting" id="providerSetting"><label for="providerSelect">生图来源</label><select id="providerSelect"><option value="" disabled selected data-empty-provider="1">请先添加生图来源</option></select></div>
         <div class="setting" id="imageModelSetting"><label for="imageModelSelect">生图模型</label><select id="imageModelSelect"></select></div>
-      </div>
-
-      <div class="setting product-context-field" id="platformStylesSetting" style="margin-bottom:8px">
-        <button class="btn btn-xs btn-outline" id="platformStylesBtn" style="width:100%">⚙ 国家语言风格配置</button>
-      </div>
-
-      <div class="setting product-context-field" id="templateSetting" style="margin-bottom:8px">
-        <button class="btn btn-xs btn-outline" id="templateConfigBtn" style="width:100%">⚙ 提示词模板配置</button>
       </div>
 
       <!-- Image Count + Text Toggle -->
@@ -560,7 +552,7 @@
 <div class="modal-overlay" id="settingsModal" style="display:none">
   <div class="modal modal-lg">
     <div class="modal-header">
-      <h3>全局设置</h3>
+      <h3>AI配置</h3>
       <button class="modal-close" id="settingsClose">&times;</button>
     </div>
     <div class="modal-body">
@@ -606,18 +598,56 @@
 </div>
 
 <div class="modal-overlay" id="promptModalOverlay" style="display:none">
-  <div class="modal" style="max-width:600px">
+  <div class="modal prompt-edit-modal">
     <div class="modal-header">
-      <h3 id="promptModalLabel">提示词</h3>
+      <div class="prompt-modal-title-wrap">
+        <h3 id="promptModalLabel">提示词</h3>
+        <span class="prompt-modal-char-count" id="promptModalCharCount">0 字</span>
+      </div>
       <button class="modal-close" id="promptModalClose">&times;</button>
     </div>
     <div class="modal-body">
-      <textarea class="input-dark" id="promptModalText" rows="8" style="width:100%;font-size:12px;resize:vertical"></textarea>
+      <textarea class="input-dark" id="promptModalText" placeholder="在此查看或编辑完整提示词..."></textarea>
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" id="promptModalCancel">取消</button>
       <button class="btn btn-gradient" id="promptModalSave">保存</button>
       <button class="btn btn-gradient-purple" id="promptModalGenerate" style="margin-left:auto">生成图片</button>
+    </div>
+  </div>
+</div>
+
+<!-- Advanced Config Modal -->
+<div class="modal-overlay" id="advancedConfigModal" style="display:none">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <h3>高级配置</h3>
+      <button class="modal-close" id="advancedConfigClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="advanced-config-warning">
+        <strong>⚠ 温馨提醒：如果不了解底层规则，不建议修改以下配置</strong>
+        <span>保持默认即可获得稳定出图效果；随意改动底层提示词模板可能导致解析异常或覆盖后续版本优化。</span>
+      </div>
+      <div class="advanced-config-list">
+        <div class="advanced-config-item">
+          <div class="advanced-config-meta">
+            <div class="advanced-config-title">国家语言风格配置</div>
+            <div class="advanced-config-desc">按所选电商平台微调各图类型的默认视觉风格与表达取向。</div>
+          </div>
+          <button class="btn btn-xs btn-outline" id="platformStylesBtn" type="button">⚙ 配置风格</button>
+        </div>
+        <div class="advanced-config-item">
+          <div class="advanced-config-meta">
+            <div class="advanced-config-title">提示词模板配置</div>
+            <div class="advanced-config-desc">查看或覆盖底层系统提示词模板（仅建议熟悉提示词工程的用户调整）。</div>
+          </div>
+          <button class="btn btn-xs btn-outline" id="templateConfigBtn" type="button">⚙ 配置模板</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="advancedConfigDone">关闭</button>
     </div>
   </div>
 </div>
@@ -683,11 +713,11 @@
 </div>
 
 <script src="static/vendor/gsap/gsap.min.js"></script>
-<script src="static/js/app.js?v=20261210k"></script>
+<script src="static/js/app.js?v=20261212c"></script>
 <script src="static/js/translation-files.js?v=translation-export-20260929"></script>
 <script src="static/js/translation-export.js?v=translation-export-20260929"></script>
 <script src="static/js/translation.js?v=translation-export-20260929"></script>
-<script src="static/js/analysis-presets.js?v=20261210k"></script>
+<script src="static/js/analysis-presets.js?v=20261212j"></script>
 <script src="static/js/plan-card-editor.js?v=20261124"></script>
 </body>
 </html>
